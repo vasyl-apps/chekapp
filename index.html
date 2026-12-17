@@ -30,10 +30,9 @@ label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
 .li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.li:last-child{border:0}
 .item{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;background:var(--bg)}
 .item .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
-nav button{flex:1;border:0;background:none;padding:8px 2px;font-size:12px;color:var(--mut);border-radius:10px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;border:0;background:none;padding:8px 1px;font-size:11px;color:var(--mut);border-radius:10px}
 nav button.on{color:var(--acc);font-weight:700;background:var(--acc2)}nav button span{display:block;font-size:19px}
-.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;background:var(--acc2);color:var(--acc)}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px}@keyframes s{to{transform:rotate(360deg)}}
 .pre{white-space:pre-wrap}
 </style>
@@ -45,59 +44,138 @@ nav button.on{color:var(--acc);font-weight:700;background:var(--acc2)}nav button
 <input type="file" id="fgal" accept="image/*" multiple hidden>
 <input type="file" id="fimp" accept="application/json" hidden>
 <script>
-/* ===================== Допоміжне ===================== */
+/* ===== helpers ===== */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
-const fmt=(n,d=0)=>Number(n||0).toLocaleString('uk-UA',{minimumFractionDigits:d,maximumFractionDigits:d});
-const kr=n=>fmt(n,0)+' kr';
-const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const todayStr=()=>ymd(new Date());
 const toDate=s=>new Date(s+'T12:00:00');
 const dayDiff=(a,b)=>Math.round((toDate(b)-toDate(a))/864e5);
-const addDays=(s,n)=>{const d=toDate(s);d.setDate(d.getDate()+n);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const addDays=(s,n)=>{const d=toDate(s);d.setDate(d.getDate()+n);return ymd(d)};
 const monthOf=s=>s.slice(0,7);
 const daysIn=m=>{const [y,mo]=m.split('-').map(Number);return new Date(y,mo,0).getDate()};
-const shiftMonth=(m,k)=>{const [y,mo]=m.split('-').map(Number);const d=new Date(y,mo-1+k,1);return d.getFullYear()+'-'+p2(d.getMonth()+1)};
-const MN=['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
-const monthName=m=>{const [y,mo]=m.split('-').map(Number);return MN[mo-1]+' '+y};
+const shiftMonth=(m,k)=>{const [y,mo]=m.split('-').map(Number);return ymd(new Date(y,mo-1+k,1)).slice(0,7)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+const weekStart=d=>{const x=toDate(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return ymd(x)};
+function isoWeek(s){const d=toDate(s);d.setDate(d.getDate()-((d.getDay()+6)%7)+3);const f=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-f)/864e5-3+((f.getDay()+6)%7))/7)}
 
-const CATS={meat:"М'ясо і риба",dairy:'Молочне й яйця',produce:'Овочі й фрукти',bakery:'Хліб і випічка',grain:'Крупи, макарони',snack:'Снеки й солодке',drink:'Напої',ready:'Готова їжа',other_food:'Інша їжа',household:'Побут і гігієна',other:'Інше'};
-const XCATS={housing:'Житло',utilities:'Комунальні',transport:'Транспорт',mobile:'Мобільний / інтернет',subs:'Підписки',clothes:'Одяг',hygiene:'Гігієна',fun:'Розваги',edu:'Освіта',other:'Інше'};
-const TYPES={fast:"Швидке (з'їв одразу)",stock:'Запас (до наступної покупки)',none:'Не їжа'};
-
-/* ===================== Дані ===================== */
+/* ===== storage ===== */
+const DEFAULT_CID='380954450431-1crm6i6tbc7c65v4m2a94i61nrt7vjma.apps.googleusercontent.com';
 function load(k,def){try{const v=JSON.parse(localStorage.getItem(k));return v?Object.assign({},def,v):def}catch(e){return def}}
-let S=load('chekapp.settings',{provider:'gemini',claudeKey:'',claudeModel:'claude-sonnet-5-5',geminiKey:'',geminiModel:'gemini-2.5-flash',budget:2800,stockMaxDays:14,clientId:''});
-let D=load('chekapp.data',{receipts:[],expenses:[],recur:[],dict:{},deleted:{}});
-let memData=null;
-function persist(){try{localStorage.setItem('chekapp.data',JSON.stringify(D))}catch(e){}}
+let S=load('chekapp.settings',{provider:'gemini',claudeKey:'',claudeModel:'claude-sonnet-5-5',geminiKey:'',geminiModel:'gemini-2.5-flash',budget:2800,stockMaxDays:14,clientId:'',lang:''});
+let D=load('chekapp.data',{receipts:[],expenses:[],recur:[],dict:{},deleted:{},reports:{}});
+const CID=()=>S.clientId||DEFAULT_CID;
+const hasKey=()=>!!(S.provider==='claude'?S.claudeKey:S.geminiKey);
+let pt=null,gToken=null;
+function persist(sync=true){try{localStorage.setItem('chekapp.data',JSON.stringify(D))}catch(e){}if(sync&&gToken){clearTimeout(pt);pt=setTimeout(()=>syncDrive(true),4000)}}
 function persistS(){try{localStorage.setItem('chekapp.settings',JSON.stringify(S))}catch(e){}}
 
-/* ===================== Обчислення ===================== */
+/* ===== i18n ===== */
+const LOC={uk:'uk-UA',en:'en-GB',no:'nb-NO'},LI={uk:0,en:1,no:2},LN={uk:'Ukrainian',en:'English',no:'Norwegian'};
+function detectLang(){const n=(navigator.language||'uk').toLowerCase();if(/^(nb|nn|no)/.test(n))return 'no';if(/^(uk|ru|be)/.test(n))return 'uk';return 'en'}
+let L=S.lang||detectLang();
+const TR={
+n_home:['Огляд','Overview','Oversikt'],n_add:['Додати','Add','Legg til'],n_week:['Тиждень','Week','Uke'],n_stats:['Статистика','Stats','Statistikk'],n_save:['Економія','Savings','Sparing'],n_set:['Налашт.','Settings','Innst.'],
+sync_btn:['☁️ Синхр.','☁️ Sync','☁️ Synk.'],wk_ready:['Звіт за тиждень {w} готовий','Report for week {w} is ready','Rapport for uke {w} er klar'],open:['Відкрити','Open','Åpne'],
+spent_food:['Витрачено на продукти','Spent on groceries','Brukt på mat'],budget:['Бюджет {b}','Budget {b}','Budsjett {b}'],over:['перевищено на {x}','over by {x}','over med {x}'],left:['залишок {x}','{x} left','{x} igjen'],
+proj:['За поточним темпом до кінця місяця: ≈ {x}','At this pace by month end: ≈ {x}','I dette tempoet ved månedsslutt: ≈ {x}'],proj_over:[' — вище бюджету',' — above budget',' — over budsjett'],
+kcal_day:['Калорії з покупок, ~/день','Calories from purchases, ~/day','Kalorier fra innkjøp, ~/dag'],estimate:['оцінка, не точний облік','estimate, not exact','anslag, ikke nøyaktig'],
+other_exp:['Інші витрати','Other expenses','Andre utgifter'],other_sub:['житло, зв’язок тощо','housing, phone, etc.','bolig, mobil osv.'],
+disc_saved:['Заощаджено на знижках','Saved on discounts','Spart på rabatter'],nobuy:['Днів без покупок','Days without purchases','Dager uten innkjøp'],x_of:['{a} з {b}','{a} of {b}','{a} av {b}'],
+receipts_month:['Чеки місяця','Receipts this month','Kvitteringer denne måneden'],
+no_receipts:['Чеків ще нема. Натисни «Додати» і сфотографуй чек.','No receipts yet. Tap “Add” and photograph a receipt.','Ingen kvitteringer ennå. Trykk «Legg til» og ta bilde av en kvittering.'],
+store_def:['Магазин','Store','Butikk'],items_n:['{n} поз.','{n} items','{n} varer'],
+need_key:['Щоб розпізнавати фото й текст, додай ключ AI у «Налашт.». Вручну можна вносити вже зараз.','To read photos and text, add an AI key in Settings. Manual entry works already.','For å tolke bilder og tekst, legg inn en AI-nøkkel i Innstillinger. Manuell registrering fungerer allerede.'],
+busy_recog:['Розпізнаю… це займає 10–30 секунд','Working… this takes 10–30 seconds','Tolker… det tar 10–30 sekunder'],
+q_title:['💬 Запис словами','💬 Write it in words','💬 Skriv med ord'],
+q_hint:['Напр.: завтра дорога 300 крон, це за тиждень їздити на роботу','E.g.: tomorrow commute 300 kr, that covers a week of driving to work','F.eks.: i morgen reise 300 kr, det dekker en uke med kjøring til jobb'],
+q_btn:['Розпізнати','Parse','Tolk'],photo_receipt:['🧾 Фото чека','🧾 Receipt photo','🧾 Bilde av kvittering'],
+photo_receipt_hint:['Довгий чек можна зняти частинами: обери кілька фото з галереї.','A long receipt can be shot in parts: pick several photos from the gallery.','En lang kvittering kan tas i deler: velg flere bilder fra galleriet.'],
+camera:['Камера','Camera','Kamera'],gallery:['З галереї','Gallery','Galleri'],photo_prod:['🍇 Фото продукту','🍇 Product photo','🍇 Bilde av produkt'],
+photo_prod_hint:['Упаковка або цінник. Якщо ціни не видно, впишеш її сам.','Packaging or price tag. If the price is not visible, enter it yourself.','Emballasje eller prislapp. Er prisen ikke synlig, skriver du den selv.'],
+manual_receipt:['✍️ Чек вручну','✍️ Manual receipt','✍️ Manuell kvittering'],new_empty:['Створити порожній чек','Create empty receipt','Lag tom kvittering'],
+other_expense:['🏠 Інша витрата','🏠 Other expense','🏠 Annen utgift'],date:['Дата','Date','Dato'],amount:['Сума, kr','Amount, kr','Beløp, kr'],category:['Категорія','Category','Kategori'],note:['Примітка','Note','Notat'],
+note_ph:['напр. оренда','e.g. rent','f.eks. husleie'],recurring:['повторювати щомісяця','repeat monthly','gjenta hver måned'],save:['Зберегти','Save','Lagre'],
+ed_new:['Перевір розпізнане','Check what was read','Kontroller det som ble lest'],ed_edit:['Редагування чека','Edit receipt','Rediger kvittering'],store:['Магазин','Store','Butikk'],
+receipt_total:['Сума чека, kr','Receipt total, kr','Kvitteringssum, kr'],name:['Назва','Name','Navn'],price:['Ціна, kr','Price, kr','Pris, kr'],qty:['К-сть','Qty','Antall'],
+grams:['Вага/об’єм, г/мл','Weight/volume, g/ml','Vekt/volum, g/ml'],kcal_total:['Ккал (всього)','Kcal (total)','Kcal (totalt)'],discount:['Знижка','Discount','Rabatt'],pant:['Пфанд','Deposit (pant)','Pant'],
+type:['Тип','Type','Type'],group_key:['Ключ порівняння (однакові товари з різних магазинів)','Comparison key (same product across stores)','Sammenligningsnøkkel (samme vare i ulike butikker)'],
+add_item:['+ Позиція','+ Item','+ Vare'],save_receipt:['Зберегти чек','Save receipt','Lagre kvittering'],cancel:['Скасувати','Cancel','Avbryt'],
+sum_bad:['Сума позицій {a} kr, сума чека {b} kr (різниця {d}). Перевір ціни — можливо, щось не розпізнано.','Items sum to {a} kr, receipt total is {b} kr (difference {d}). Check prices — something may be misread.','Varene summerer til {a} kr, kvitteringen er {b} kr (differanse {d}). Sjekk prisene — noe kan være feillest.'],
+sum_ok:['Суми збігаються ✓','Totals match ✓','Summene stemmer ✓'],receipt_word:['Чек','Receipt','Kvittering'],total:['Разом','Total','Totalt'],edit:['Редагувати','Edit','Rediger'],delete:['Видалити','Delete','Slett'],back:['Назад','Back','Tilbake'],
+del_confirm:['Видалити чек?','Delete this receipt?','Slette kvitteringen?'],pcs:['шт','pcs','stk'],gml:['г/мл','g/ml','g/ml'],not_food:['не їжа','not food','ikke mat'],fast_s:['швидке','quick','raskt'],stock_s:['запас','stock','lager'],
+disc_word:['знижка','discount','rabatt'],pant_word:['пфанд','pant','pant'],kcal_unit:['ккал','kcal','kcal'],
+ty_fast:['Швидке (з’їв одразу)','Quick (eaten right away)','Raskt (spist med en gang)'],ty_stock:['Запас (до наступної покупки)','Stock (until next purchase)','Lager (til neste innkjøp)'],ty_none:['Не їжа','Not food','Ikke mat'],
+c_meat:['М’ясо і риба','Meat & fish','Kjøtt og fisk'],c_dairy:['Молочне й яйця','Dairy & eggs','Meieri og egg'],c_produce:['Овочі й фрукти','Fruit & veg','Frukt og grønt'],c_bakery:['Хліб і випічка','Bread & bakery','Brød og bakst'],
+c_grain:['Крупи, макарони','Grains, pasta','Gryn, pasta'],c_snack:['Снеки й солодке','Snacks & sweets','Snacks og søtt'],c_drink:['Напої','Drinks','Drikke'],c_ready:['Готова їжа','Ready meals','Ferdigmat'],
+c_other_food:['Інша їжа','Other food','Annen mat'],c_household:['Побут і гігієна','Household & hygiene','Husholdning og hygiene'],c_other:['Інше','Other','Annet'],
+x_housing:['Житло','Housing','Bolig'],x_utilities:['Комунальні','Utilities','Strøm og oppvarming'],x_transport:['Транспорт','Transport','Transport'],x_mobile:['Мобільний / інтернет','Phone / internet','Mobil / internett'],
+x_subs:['Підписки','Subscriptions','Abonnement'],x_clothes:['Одяг','Clothes','Klær'],x_hygiene:['Гігієна','Hygiene','Hygiene'],x_fun:['Розваги','Entertainment','Underholdning'],x_edu:['Освіта','Education','Utdanning'],x_other:['Інше','Other','Annet'],
+st_title:['Статистика','Statistics','Statistikk'],where_money:['Куди йдуть гроші','Where the money goes','Hvor pengene går'],stores:['Магазини','Stores','Butikker'],top_money:['Найбільше грошей','Most money spent on','Mest penger brukt på'],
+top_freq:['Найчастіше купуєш','Bought most often','Kjøpt oftest'],fast_title:['Швидкі покупки (напої, солодке, випічка)','Quick purchases (drinks, sweets, bakery)','Raske innkjøp (drikke, søtt, bakst)'],costs:['Витрати','Spending','Utgifter'],
+calories:['Калорії','Calories','Kalorier'],pct_food:['{p}% продуктових витрат','{p}% of grocery spending','{p}% av matutgiftene'],kcal_by_cat:['Калорії за категоріями','Calories by category','Kalorier per kategori'],
+kcal_note:['Це калорії купленого, розподілені по днях. Запасні товари розтягуються до наступної покупки, але не довше {d} днів. Їжа поза домом і чужі порції не враховані.','These are calories of what you bought, spread over days. Stock items stretch until the next purchase, but no longer than {d} days. Eating out and other people’s portions are not counted.','Dette er kalorier av det du har kjøpt, fordelt på dager. Lagervarer strekkes til neste innkjøp, men ikke lenger enn {d} dager. Mat ute og andres porsjoner er ikke med.'],
+last6:['Останні 6 місяців','Last 6 months','Siste 6 måneder'],no_data:['Нема даних','No data','Ingen data'],
+sv_title:['Економія','Savings','Sparing'],same_cheaper:['Той самий товар — дешевше в іншому місці','Same product — cheaper elsewhere','Samme vare — billigere et annet sted'],
+gap_line:['платив у середньому {a} kr/кг, найдешевше було {b} kr/кг ({s}, {d}{x})','paid {a} kr/kg on average, cheapest was {b} kr/kg ({s}, {d}{x})','betalte {a} kr/kg i snitt, billigst var {b} kr/kg ({s}, {d}{x})'],
+was_disc:[', була знижка',', it was on offer',', var på tilbud'],up_to:['до {x}','up to {x}','opptil {x}'],
+need_two:['Потрібно мінімум дві покупки одного товару з відомою вагою. Додай більше чеків — порівняння з’явиться само.','Needs at least two purchases of the same product with known weight. Add more receipts and the comparison appears.','Trenger minst to kjøp av samme vare med kjent vekt. Legg til flere kvitteringer, så dukker sammenligningen opp.'],
+impulse:['Імпульсні покупки','Impulse purchases','Impulskjøp'],fast_month:['Швидкі покупки за місяць','Quick purchases this month','Raske innkjøp denne måneden'],
+per_year:['За рік це ≈ {x}, якщо темп збережеться.','That is ≈ {x} a year if the pace holds.','Det er ≈ {x} i året hvis tempoet holder.'],
+exp_energy:['Дорога енергія (kr за 1000 ккал)','Expensive energy (kr per 1000 kcal)','Dyr energi (kr per 1000 kcal)'],cheap_energy:['Найдешевша енергія','Cheapest energy','Billigste energi'],
+disc_pant:['Знижки й пфанд','Discounts & deposit','Rabatter og pant'],saved_disc:['Заощаджено знижками','Saved with discounts','Spart med rabatter'],pant_total:['Пфанд у чеках (можна повернути)','Deposit on receipts (refundable)','Pant på kvitteringer (kan leveres inn)'],
+ai_title:['🤖 Аналіз від AI','🤖 AI analysis','🤖 AI-analyse'],ai_hint:['Надсилає моделі лише зведення за місяць, без фото.','Sends only the monthly summary to the model, no photos.','Sender bare månedssammendraget til modellen, ingen bilder.'],
+ai_btn:['Отримати поради','Get advice','Få råd'],thinking:['Думаю…','Thinking…','Tenker…'],
+wk_title:['Тиждень {n}','Week {n}','Uke {n}'],wk_spent:['Продукти за тиждень','Groceries this week','Mat denne uken'],vs_prev:['до минулого тижня: {x}','vs last week: {x}','mot forrige uke: {x}'],
+wk_budget:['тижневий бюджет ≈ {x}','weekly budget ≈ {x}','ukebudsjett ≈ {x}'],daily:['По днях','By day','Per dag'],wk_other:['Інші витрати за тиждень','Other expenses this week','Andre utgifter denne uken'],
+wk_top:['Топ покупок','Top purchases','Største kjøp'],wk_cat:['Категорії','Categories','Kategorier'],wk_fast:['Швидкі покупки','Quick purchases','Raske innkjøp'],wk_kcal:['Середньо ккал/день (оцінка)','Avg kcal/day (estimate)','Snitt kcal/dag (anslag)'],
+wk_ai:['🤖 Підсумок тижня','🤖 Week summary','🤖 Ukesammendrag'],wk_gen:['Створити підсумок','Generate summary','Lag sammendrag'],wk_regen:['Оновити підсумок','Refresh summary','Oppdater sammendrag'],
+wk_nodata:['За цей тиждень даних нема.','No data for this week.','Ingen data for denne uken.'],wk_receipts:['чеків: {n}','receipts: {n}','kvitteringer: {n}'],
+q_review:['Перевір записи','Check the entries','Kontroller oppføringene'],kind:['Вид','Kind','Type'],k_expense:['Витрата','Expense','Utgift'],k_grocery:['Продукти','Groceries','Mat'],save_all:['Зберегти все','Save all','Lagre alt'],
+q_none:['Не вдалося знайти суму в тексті.','Could not find an amount in the text.','Fant ikke noe beløp i teksten.'],
+set_title:['Налаштування','Settings','Innstillinger'],language:['Мова','Language','Språk'],ai_recog:['AI для розпізнавання','AI for reading','AI for tolking'],provider:['Провайдер','Provider','Leverandør'],
+key_gemini:['Ключ Gemini API','Gemini API key','Gemini API-nøkkel'],key_claude:['Ключ Claude API','Claude API key','Claude API-nøkkel'],model:['Модель','Model','Modell'],
+key_note:['Ключ зберігається лише в цьому браузері й не синхронізується з Drive. Фото чека йдуть напряму до обраного провайдера.','The key is stored only in this browser and is not synced to Drive. Receipt photos go straight to the chosen provider.','Nøkkelen lagres bare i denne nettleseren og synkroniseres ikke til Drive. Kvitteringsbilder går rett til valgt leverandør.'],
+budget_cal:['Бюджет і калорії','Budget & calories','Budsjett og kalorier'],budget_lbl:['Бюджет на продукти, kr/місяць','Grocery budget, kr/month','Matbudsjett, kr/måned'],
+stock_max:['Максимум днів, на які розтягується запас','Max days a stock item is spread over','Maks dager en lagervare fordeles over'],
+stock_note:['Якщо виноград куплено, а наступна покупка через 30 днів, калорії розподіляться лише на цей максимум.','If grapes are bought and the next purchase is 30 days later, calories are spread only over this maximum.','Kjøpes druer og neste kjøp er 30 dager senere, fordeles kaloriene bare over dette maksimumet.'],
+drive:['Google Drive','Google Drive','Google Drive'],cid:['OAuth Client ID (за замовчуванням уже вписано)','OAuth Client ID (a default is built in)','OAuth Client ID (standard er innebygd)'],
+drive_note:['Дані лежать у прихованій папці застосунку на твоєму Drive. Працює лише зі сторінки за https.','Data lives in the app’s hidden folder on your Drive. Works only from an https page.','Data ligger i appens skjulte mappe på Drive. Fungerer bare fra en https-side.'],
+sync:['Синхронізувати','Sync','Synkroniser'],backup:['Резервна копія','Backup','Sikkerhetskopi'],save_json:['Зберегти JSON','Save JSON','Lagre JSON'],load_json:['Завантажити JSON','Load JSON','Last inn JSON'],csv_items:['CSV позицій','Items CSV','Varer som CSV'],
+danger:['Небезпечна зона','Danger zone','Faresone'],wipe:['Стерти всі дані','Erase all data','Slett alle data'],wipe_confirm:['Стерти всі дані на цьому пристрої?','Erase all data on this device?','Slette alle data på denne enheten?'],
+synced:['Синхронізовано {t}','Synced {t}','Synkronisert {t}'],drive_err:['Помилка Drive: {e}','Drive error: {e}','Drive-feil: {e}'],imported:['Імпортовано','Imported','Importert'],bad_json:['Некоректний JSON','Invalid JSON','Ugyldig JSON'],
+err:['Помилка: {e}','Error: {e}','Feil: {e}'],key_missing:['Додай ключ AI у налаштуваннях','Add an AI key in Settings','Legg inn en AI-nøkkel i Innstillinger'],not_json:['Модель не повернула JSON','The model did not return JSON','Modellen ga ikke JSON'],
+photo_fail:['Не вдалося відкрити фото','Could not open the photo','Kunne ikke åpne bildet'],gis_fail:['Не вдалося завантажити Google Sign-In','Could not load Google Sign-In','Kunne ikke laste Google Sign-In'],auth_cancel:['Авторизацію скасовано','Authorization cancelled','Autorisasjon avbrutt'],
+monthly_suffix:['(щомісяця)','(monthly)','(månedlig)'],perkg:['kr/кг','kr/kg','kr/kg']
+};
+const t=(k,v)=>{const a=TR[k];let s=a?(a[LI[L]]??a[0]):k;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s};
+const CK=['meat','dairy','produce','bakery','grain','snack','drink','ready','other_food','household','other'];
+const XK=['housing','utilities','transport','mobile','subs','clothes','hygiene','fun','edu','other'];
+const TK=['fast','stock','none'];
+const cl=k=>t('c_'+k),xl=k=>t('x_'+k);
+const fmt=(n,d=0)=>Number(n||0).toLocaleString(LOC[L],{minimumFractionDigits:d,maximumFractionDigits:d});
+const kr=n=>fmt(n,0)+' kr';
+const monthName=m=>{const [y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString(LOC[L],{month:'long',year:'numeric'})};
+const dayName=i=>new Date(2024,0,1+i).toLocaleDateString(LOC[L],{weekday:'short'});
+const shortDate=s=>toDate(s).toLocaleDateString(LOC[L],{day:'numeric',month:'short'});
+
+/* ===== calculations ===== */
 function allItems(){const out=[];for(const r of D.receipts)for(const it of r.items||[])out.push({...it,date:r.date,store:r.store||'',rid:r.id});return out}
 function receiptsIn(m){return D.receipts.filter(r=>monthOf(r.date)===m)}
 function itemsIn(m){return allItems().filter(i=>monthOf(i.date)===m)}
-
-/* Калорії: швидкі — у день покупки; запас — розтягується до наступної покупки того ж товару (з обмеженням) */
 function calorieMap(){
   const map={};const add=(d,k)=>{map[d]=(map[d]||0)+k};
   const today=todayStr();const cap=Math.max(2,Number(S.stockMaxDays)||14);
-  const food=allItems().filter(i=>i.type!=='none'&&i.kcal>0);
-  const stock={};
-  for(const i of food){
-    if(i.type==='fast'){add(i.date,i.kcal)}
-    else{const k=(i.group||i.name||'').toLowerCase();(stock[k]=stock[k]||[]).push(i)}
-  }
+  const food=allItems().filter(i=>i.type!=='none'&&i.kcal>0);const stock={};
+  for(const i of food){if(i.type==='fast')add(i.date,i.kcal);else{const k=(i.group||i.name||'').toLowerCase();(stock[k]=stock[k]||[]).push(i)}}
   for(const arr of Object.values(stock)){
     arr.sort((a,b)=>a.date<b.date?-1:1);
     const gaps=[];for(let j=0;j<arr.length-1;j++){const g=dayDiff(arr[j].date,arr[j+1].date);if(g>0)gaps.push(Math.min(g,cap))}
     for(let j=0;j<arr.length;j++){
       const it=arr[j],nxt=arr[j+1];
-      let span;
-      if(nxt){span=Math.min(cap,Math.max(1,dayDiff(it.date,nxt.date)))}
-      else{span=Math.min(cap,median(gaps)||7)}
+      const span=nxt?Math.min(cap,Math.max(1,dayDiff(it.date,nxt.date))):Math.min(cap,median(gaps)||7);
       const per=it.kcal/span;
       for(let d=0;d<span;d++){const day=addDays(it.date,d);if(day>today)break;add(day,per)}
     }
@@ -108,37 +186,44 @@ function monthStats(m){
   const rs=receiptsIn(m),its=itemsIn(m);
   const spent=rs.reduce((s,r)=>s+(Number(r.total)||0),0);
   const other=D.expenses.filter(e=>monthOf(e.date)===m).reduce((s,e)=>s+Number(e.amount||0),0);
-  const disc=its.reduce((s,i)=>s+(Number(i.discount)||0),0);
-  const pant=its.reduce((s,i)=>s+(Number(i.pant)||0),0);
-  const cm=calorieMap();const today=todayStr();
+  const disc=its.reduce((s,i)=>s+(Number(i.discount)||0),0),pant=its.reduce((s,i)=>s+(Number(i.pant)||0),0);
+  const cm=calorieMap(),today=todayStr();
   const nd=m===monthOf(today)?Number(today.slice(8)):daysIn(m);
-  let kc=0;for(let d=1;d<=nd;d++){kc+=cm[m+'-'+p2(d)]||0}
-  const buyDays=new Set(rs.map(r=>r.date));
-  let noBuy=0;for(let d=1;d<=nd;d++){if(!buyDays.has(m+'-'+p2(d)))noBuy++}
-  const dim=daysIn(m);
-  const proj=m===monthOf(today)&&nd>0?spent/nd*dim:spent;
+  let kc=0;for(let d=1;d<=nd;d++)kc+=cm[m+'-'+p2(d)]||0;
+  const buyDays=new Set(rs.map(r=>r.date));let noBuy=0;for(let d=1;d<=nd;d++)if(!buyDays.has(m+'-'+p2(d)))noBuy++;
+  const dim=daysIn(m),proj=m===monthOf(today)&&nd>0?spent/nd*dim:spent;
   return {rs,its,spent,other,disc,pant,kcal:kc,kcalDay:nd?kc/nd:0,nd,noBuy,proj,dim};
+}
+function weekStats(ws){
+  const days=[...Array(7)].map((_,i)=>addDays(ws,i)),set=new Set(days);
+  const rs=D.receipts.filter(r=>set.has(r.date)),its=allItems().filter(i=>set.has(i.date)),ex=D.expenses.filter(e=>set.has(e.date));
+  const byDay=days.map(d=>rs.filter(r=>r.date===d).reduce((s,r)=>s+(Number(r.total)||0),0));
+  const spent=byDay.reduce((a,b)=>a+b,0),other=ex.reduce((s,e)=>s+Number(e.amount||0),0);
+  const cm=calorieMap(),today=todayStr(),el=days.filter(d=>d<=today);
+  const kc=el.reduce((s,d)=>s+(cm[d]||0),0);
+  const fast=its.filter(i=>i.type==='fast');
+  return {days,rs,its,ex,byDay,spent,other,kcalDay:el.length?kc/el.length:0,disc:its.reduce((s,i)=>s+(Number(i.discount)||0),0),
+    fastSum:fast.reduce((s,i)=>s+i.price,0),fastKcal:fast.reduce((s,i)=>s+i.kcal,0)};
 }
 function groupBy(arr,f,v){const o={};for(const x of arr){const k=f(x);o[k]=(o[k]||0)+v(x)}return o}
 function priceCompare(){
   const g={};
   allItems().filter(i=>i.type!=='none'&&i.grams>0&&i.price>0).forEach(i=>{const k=(i.group||i.name||'').toLowerCase();(g[k]=g[k]||[]).push(i)});
   const out=[];
-  for(const [k,arr] of Object.entries(g)){
+  for(const arr of Object.values(g)){
     if(arr.length<2)continue;
     const ppk=i=>i.price/i.grams*1000;
     const best=arr.reduce((a,b)=>ppk(a)<=ppk(b)?a:b);
     const paid=arr.reduce((s,i)=>s+i.price,0),gr=arr.reduce((s,i)=>s+i.grams,0);
-    const save=paid-gr*ppk(best)/1000;
-    out.push({k,name:arr[0].name,best,bestP:ppk(best),avg:paid/gr*1000,save,n:arr.length});
+    out.push({name:arr[0].name,best,bestP:ppk(best),avg:paid/gr*1000,save:paid-gr*ppk(best)/1000});
   }
   return out.filter(x=>x.save>3).sort((a,b)=>b.save-a.save);
 }
 
-/* ===================== AI ===================== */
-const SYS=`You read Norwegian grocery receipts and product photos (stores: Spar, Coop Extra, Rema 1000, Kiwi, etc.).
+/* ===== AI ===== */
+const sysReceipt=()=>`You read Norwegian grocery receipts and product photos (stores: Spar, Coop Extra, Rema 1000, Kiwi, etc.).
 Return ONLY one JSON object, no markdown:
-{"store":"Spar|Extra|...|null","date":"YYYY-MM-DD or null","total":number,"items":[{"raw":"exact text from receipt","name":"short Ukrainian name","group":"generic lowercase key to compare the same product across stores, in Norwegian, e.g. kyllingfilet, melk, banan, druer","cat":"meat|dairy|produce|bakery|grain|snack|drink|ready|other_food|household|other","qty":number,"grams":number|null,"price":number,"discount":number,"pant":number,"type":"fast|stock|none","kcal":number}]}
+{"store":"Spar|Extra|...|null","date":"YYYY-MM-DD or null","total":number,"items":[{"raw":"exact text from receipt","name":"short product name in ${LN[L]}","group":"generic lowercase key to compare the same product across stores, in Norwegian, e.g. kyllingfilet, melk, banan, druer","cat":"meat|dairy|produce|bakery|grain|snack|drink|ready|other_food|household|other","qty":number,"grams":number|null,"price":number,"discount":number,"pant":number,"type":"fast|stock|none","kcal":number}]}
 Rules:
 - Numbers use dot decimals, currency NOK. "price" = final line price AFTER discount, WITHOUT pant.
 - Lines "PANT" are deposit: attach to the preceding item as "pant", do not output as separate item. Lines like "Rabatt"/"Medlemspris" reduce the preceding item: put positive saved amount in "discount".
@@ -146,93 +231,109 @@ Rules:
 - "kcal" = estimated TOTAL kcal of the whole line (all qty). 0 for non-food.
 - type: "fast" = eaten within a day or two (soda, bun, candy bar, ready snack); "stock" = other food that lasts (grapes, meat, bread, dairy, pasta); "none" = non-food.
 - If a product photo has no price, use price 0. Never invent items that are not visible.`;
-
+const sysQuick=()=>`Parse the user's note (Ukrainian, Russian, English or Norwegian) about money spent into entries. Return ONLY JSON:
+{"entries":[{"kind":"expense|grocery","date":"YYYY-MM-DD","amount":number,"cat":"...","note":"short description in ${LN[L]}","type":"fast|stock|none","kcal":number,"recurring":false}]}
+- Resolve relative dates (today, tomorrow, yesterday, on Friday, next Monday) from the given current date. No date means today.
+- Amounts are NOK (kr, крон, kroner) unless stated otherwise.
+- kind "grocery" only for food or household goods bought in a shop; everything else (travel, fuel, rent, phone, subscriptions, clothes...) is "expense".
+- cat for expense: housing|utilities|transport|mobile|subs|clothes|hygiene|fun|edu|other. cat for grocery: meat|dairy|produce|bakery|grain|snack|drink|ready|other_food|household|other.
+- type and kcal only for grocery (kcal = estimated total kcal, 0 if unknown or not food); for expense use "none" and 0.
+- "recurring": true only if the user says it repeats every month.
+- One entry per distinct payment. Keep useful context in note (e.g. "commute to work for a week").`;
+const sysAnalyst=()=>({uk:'Ти фінансовий і харчовий порадник. Користувач живе в Норвегії, купує в Spar і Extra, хоче заощадити й схуднути без шкоди здоров’ю. Відповідай українською, чесно й конкретно, без води. Спирайся лише на надані дані, скажи прямо, якщо їх замало. Калорії — оцінка з чеків, не точний облік. 4–6 пунктів із конкретними діями та сумами в kr.',
+en:'You are a financial and nutrition advisor. The user lives in Norway, shops at Spar and Extra, and wants to save money and lose weight without harming health. Answer in English, honestly and concretely, no fluff. Use only the data provided and say plainly if it is too thin. Calories are an estimate from receipts, not exact tracking. 4–6 points with concrete actions and amounts in kr.',
+no:'Du er en økonomi- og kostholdsrådgiver. Brukeren bor i Norge, handler på Spar og Extra og vil spare penger og gå ned i vekt uten å skade helsen. Svar på norsk, ærlig og konkret, uten fyll. Bruk bare dataene som er gitt, og si det rett ut hvis de er for tynne. Kalorier er et anslag fra kvitteringer, ikke nøyaktig sporing. 4–6 punkter med konkrete tiltak og beløp i kr.'})[L];
 async function callAI({system,user,images=[],json=false}){
   if(S.provider==='claude'){
-    if(!S.claudeKey)throw new Error('Додай ключ Claude у налаштуваннях');
+    if(!S.claudeKey)throw new Error(t('key_missing'));
     const content=[...images.map(b=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:b}})),{type:'text',text:user}];
     const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:S.claudeModel,max_tokens:4096,system,messages:[{role:'user',content}]})});
     const j=await r.json();if(!r.ok)throw new Error(j.error?.message||('Claude '+r.status));
     return j.content.map(c=>c.text||'').join('');
-  }else{
-    if(!S.geminiKey)throw new Error('Додай ключ Gemini у налаштуваннях');
-    const parts=[...images.map(b=>({inlineData:{mimeType:'image/jpeg',data:b}})),{text:user}];
-    const body={systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts}],generationConfig:{temperature:0}};
-    if(json)body.generationConfig.responseMimeType='application/json';
-    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.geminiModel)+':generateContent?key='+encodeURIComponent(S.geminiKey),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-    const j=await r.json();if(!r.ok)throw new Error(j.error?.message||('Gemini '+r.status));
-    return (j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
   }
+  if(!S.geminiKey)throw new Error(t('key_missing'));
+  const parts=[...images.map(b=>({inlineData:{mimeType:'image/jpeg',data:b}})),{text:user}];
+  const body={systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts}],generationConfig:{temperature:0}};
+  if(json)body.generationConfig.responseMimeType='application/json';
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.geminiModel)+':generateContent?key='+encodeURIComponent(S.geminiKey),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||('Gemini '+r.status));
+  return (j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
 }
-function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<0)throw new Error('Модель не повернула JSON');return JSON.parse(t.slice(a,b+1))}
-function fileToB64(f){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{const m=1800;let w=img.width,h=img.height;const k=Math.min(1,m/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};img.onerror=()=>rej(new Error('Не вдалося відкрити фото'));img.src=u})}
-
+function parseJSON(x){const a=x.indexOf('{'),b=x.lastIndexOf('}');if(a<0||b<0)throw new Error(t('not_json'));return JSON.parse(x.slice(a,b+1))}
+function fileToB64(f){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{const m=1800;let w=img.width,h=img.height;const k=Math.min(1,m/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};img.onerror=()=>rej(new Error(t('photo_fail')));img.src=u})}
 function normItem(it){
-  const type=['fast','stock','none'].includes(it.type)?it.type:'stock';
-  const o={raw:String(it.raw||it.name||''),name:String(it.name||it.raw||''),group:String(it.group||it.name||'').toLowerCase(),cat:CATS[it.cat]?it.cat:'other_food',qty:Number(it.qty)||1,grams:it.grams>0?Number(it.grams):0,price:Number(it.price)||0,discount:Number(it.discount)||0,pant:Number(it.pant)||0,type,kcal:Number(it.kcal)||0};
+  const type=TK.includes(it.type)?it.type:'stock';
+  const o={raw:String(it.raw||it.name||''),name:String(it.name||it.raw||''),group:String(it.group||it.name||'').toLowerCase(),cat:CK.includes(it.cat)?it.cat:'other_food',qty:Number(it.qty)||1,grams:it.grams>0?Number(it.grams):0,price:Number(it.price)||0,discount:Number(it.discount)||0,pant:Number(it.pant)||0,type,kcal:Number(it.kcal)||0};
   const d=D.dict[o.raw.toLowerCase()];
   if(d){o.name=d.name;o.group=d.group;o.cat=d.cat;o.type=d.type;
     if(d.type==='none')o.kcal=0;else if(d.kcalG&&o.grams)o.kcal=Math.round(d.kcalG*o.grams);else if(d.kcalU)o.kcal=Math.round(d.kcalU*o.qty)}
   if(o.type==='none')o.kcal=0;
   return o;
 }
+function normEntry(e){
+  const kind=e.kind==='grocery'?'grocery':'expense';
+  const cats=kind==='grocery'?CK:XK;
+  return {kind,date:/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')?e.date:todayStr(),amount:Number(e.amount)||0,cat:cats.includes(e.cat)?e.cat:'other',note:String(e.note||''),type:TK.includes(e.type)?e.type:'stock',kcal:Number(e.kcal)||0,recurring:!!e.recurring};
+}
 
-/* ===================== Стан інтерфейсу ===================== */
-let view='home',month=monthOf(todayStr()),draft=null,editId=null,mode='receipt',busy=false,aiText='',detailId=null,msg='';
-
+/* ===== UI state ===== */
+let view='home',month=monthOf(todayStr()),wk=addDays(weekStart(todayStr()),-7),draft=null,editId=null,mode='receipt',busy=false,aiText='',detailId=null,msg='',qdraft=null,qtext='';
 function setView(v){view=v;msg='';render();window.scrollTo(0,0)}
 function renderNav(){
-  const t=[['home','🏠','Огляд'],['add','➕','Додати'],['stats','📊','Статистика'],['save','💡','Економія'],['set','⚙️','Налашт.']];
-  $('#nav').innerHTML=t.map(([k,i,l])=>`<button class="${view===k||(k==='add'&&view==='edit')?'on':''}" onclick="setView('${k}')"><span>${i}</span>${l}</button>`).join('');
+  const tabs=[['home','🏠','n_home'],['add','➕','n_add'],['week','🗓️','n_week'],['stats','📊','n_stats'],['save','💡','n_save'],['set','⚙️','n_set']];
+  $('#nav').innerHTML=tabs.map(([k,i,l])=>`<button class="${view===k||(k==='add'&&(view==='edit'||view==='quick'))?'on':''}" onclick="setView('${k}')"><span>${i}</span>${t(l)}</button>`).join('');
 }
 function render(){
-  renderNav();
-  const m=$('#main');
-  const f={home:vHome,add:vAdd,edit:vEdit,stats:vStats,save:vSave,set:vSet,receipt:vReceipt}[view];
-  m.innerHTML=f();
+  document.documentElement.lang=L;renderNav();
+  const f={home:vHome,add:vAdd,edit:vEdit,quick:vQuick,week:vWeek,stats:vStats,save:vSave,set:vSet,receipt:vReceipt}[view];
+  $('#main').innerHTML=f();
   if(view==='edit')chk();
 }
-function monthNav(){return `<div class="row sp" style="margin-bottom:10px"><button class="sm" onclick="month=shiftMonth(month,-1);render()">‹</button><b>${monthName(month)}</b><button class="sm" onclick="month=shiftMonth(month,1);render()">›</button></div>`}
+function monthNav(){return `<div class="row sp" style="margin-bottom:10px"><button class="sm" onclick="month=shiftMonth(month,-1);render()">‹</button><b>${esc(monthName(month))}</b><button class="sm" onclick="month=shiftMonth(month,1);render()">›</button></div>`}
 function barRow(label,val,max,right,cls=''){return `<div style="margin:8px 0"><div class="row sp"><span>${esc(label)}</span><span class="mut">${right}</span></div><div class="bar ${cls}"><i style="width:${max>0?Math.min(100,val/max*100):0}%"></i></div></div>`}
+const msgBox=()=>msg?`<div class="warn">${esc(msg)}</div>`:'';
+const opts=(keys,labeler,cur)=>keys.map(k=>`<option value="${k}" ${cur===k?'selected':''}>${esc(labeler(k))}</option>`).join('');
 
-/* ===================== Огляд ===================== */
+/* ===== Home ===== */
 function vHome(){
-  const s=monthStats(month);const b=Number(S.budget)||0;
-  const over=b&&s.spent>b;
-  const projOver=b&&s.proj>b;
+  const s=monthStats(month),b=Number(S.budget)||0,over=b&&s.spent>b,projOver=b&&s.proj>b;
   const rs=[...s.rs].sort((a,c)=>a.date<c.date?1:-1);
-  return `<div class="row sp"><h1>Огляд</h1>${S.clientId?`<button class="sm" ${busy?'disabled':''} onclick="syncDrive()">☁️ Синхр.</button>`:''}</div>${msg?`<div class="warn">${esc(msg)}</div>`:''}${monthNav()}
-  <div class="card"><div class="mut">Витрачено на продукти</div><div class="big">${kr(s.spent)}</div>
-  ${b?`<div class="bar ${over?'over':''}" style="margin:8px 0 6px"><i style="width:${Math.min(100,s.spent/b*100)}%"></i></div><div class="row sp mut"><span>Бюджет ${kr(b)}</span><span>${over?'перевищено на '+kr(s.spent-b):'залишок '+kr(b-s.spent)}</span></div>`:''}
-  ${month===monthOf(todayStr())&&s.spent>0?`<div class="${projOver?'warn':'mut'}" style="margin-top:8px">За поточним темпом до кінця місяця: ≈ ${kr(s.proj)}${projOver?' — вище бюджету':''}</div>`:''}</div>
+  const pw=addDays(weekStart(todayStr()),-7),pr=D.reports[pw];
+  const exs=D.expenses.filter(e=>monthOf(e.date)===month).sort((a,c)=>a.date<c.date?1:-1);
+  return `<div class="row sp"><h1>${t('n_home')}</h1><button class="sm" ${busy?'disabled':''} onclick="syncDrive()">${t('sync_btn')}</button></div>${msgBox()}
+  ${pr&&!pr.seen?`<div class="card" style="background:var(--acc2)"><div class="row sp"><b>${t('wk_ready',{w:isoWeek(pw)})}</b><button class="sm p" onclick="wk='${pw}';setView('week')">${t('open')}</button></div></div>`:''}
+  ${monthNav()}
+  <div class="card"><div class="mut">${t('spent_food')}</div><div class="big">${kr(s.spent)}</div>
+  ${b?`<div class="bar ${over?'over':''}" style="margin:8px 0 6px"><i style="width:${Math.min(100,s.spent/b*100)}%"></i></div><div class="row sp mut"><span>${t('budget',{b:kr(b)})}</span><span>${over?t('over',{x:kr(s.spent-b)}):t('left',{x:kr(b-s.spent)})}</span></div>`:''}
+  ${month===monthOf(todayStr())&&s.spent>0?`<div class="${projOver?'warn':'mut'}" style="margin-top:8px">${t('proj',{x:kr(s.proj)})}${projOver?t('proj_over'):''}</div>`:''}</div>
   <div class="grid" style="margin-bottom:12px">
-   <div class="kpi"><span class="mut">Калорії з покупок, ~/день</span><b>${s.kcal>0?'≈ '+fmt(s.kcalDay):'—'}</b><span class="mut">оцінка, не точний облік</span></div>
-   <div class="kpi"><span class="mut">Інші витрати</span><b>${kr(s.other)}</b><span class="mut">житло, зв'язок тощо</span></div>
-   <div class="kpi"><span class="mut">Заощаджено на знижках</span><b>${kr(s.disc)}</b></div>
-   <div class="kpi"><span class="mut">Днів без покупок</span><b>${s.noBuy} з ${s.nd}</b></div>
+   <div class="kpi"><span class="mut">${t('kcal_day')}</span><b>${s.kcal>0?'≈ '+fmt(s.kcalDay):'—'}</b><span class="mut">${t('estimate')}</span></div>
+   <div class="kpi"><span class="mut">${t('other_exp')}</span><b>${kr(s.other)}</b><span class="mut">${t('other_sub')}</span></div>
+   <div class="kpi"><span class="mut">${t('disc_saved')}</span><b>${kr(s.disc)}</b></div>
+   <div class="kpi"><span class="mut">${t('nobuy')}</span><b>${t('x_of',{a:s.noBuy,b:s.nd})}</b></div>
   </div>
-  <div class="card"><h2>Чеки місяця</h2>${rs.length?rs.map(r=>`<div class="li" onclick="detailId='${r.id}';setView('receipt')" style="cursor:pointer"><div><b>${esc(r.store||'Магазин')}</b><div class="mut">${r.date} · ${(r.items||[]).length} поз.</div></div><b>${kr(r.total)}</b></div>`).join(''):'<div class="mut">Чеків ще нема. Натисни «Додати» і сфотографуй чек.</div>'}</div>
-  ${D.expenses.filter(e=>monthOf(e.date)===month).length?`<div class="card"><h2>Інші витрати</h2>${D.expenses.filter(e=>monthOf(e.date)===month).sort((a,c)=>a.date<c.date?1:-1).map(e=>`<div class="li"><div>${esc(XCATS[e.cat]||e.cat)}<div class="mut">${e.date} ${esc(e.note||'')}</div></div><div class="row"><b>${kr(e.amount)}</b><button class="sm d" onclick="delExpense('${e.id}')">✕</button></div></div>`).join('')}</div>`:''}`;
+  <div class="card"><h2>${t('receipts_month')}</h2>${rs.length?rs.map(r=>`<div class="li" onclick="detailId='${r.id}';setView('receipt')" style="cursor:pointer"><div><b>${esc(r.store||t('store_def'))}</b><div class="mut">${r.date} · ${t('items_n',{n:(r.items||[]).length})}</div></div><b>${kr(r.total)}</b></div>`).join(''):`<div class="mut">${t('no_receipts')}</div>`}</div>
+  ${exs.length?`<div class="card"><h2>${t('other_exp')}</h2>${exs.map(e=>`<div class="li"><div>${esc(xl(e.cat))}<div class="mut">${e.date} ${esc(e.note||'')}</div></div><div class="row"><b>${kr(e.amount)}</b><button class="sm d" onclick="delExpense('${e.id}')">✕</button></div></div>`).join('')}</div>`:''}`;
 }
 
-/* ===================== Додати ===================== */
+/* ===== Add ===== */
 function vAdd(){
-  const key=S.provider==='claude'?S.claudeKey:S.geminiKey;
-  return `<h1>Додати</h1>
-  ${key?'':'<div class="warn">Щоб розпізнавати фото, додай ключ AI у «Налашт.». Вручну можна вносити вже зараз.</div>'}
-  ${busy?'<div class="card"><span class="spin"></span> Розпізнаю… це займає 10–30 секунд</div>':''}
-  ${msg?`<div class="warn">${esc(msg)}</div>`:''}
-  <div class="card"><h2>🧾 Фото чека</h2><div class="mut" style="margin-bottom:8px">Довгий чек можна зняти частинами: обери кілька фото з галереї.</div>
-   <div class="row wrap"><button class="p" ${busy?'disabled':''} onclick="pick('receipt',true)">Камера</button><button ${busy?'disabled':''} onclick="pick('receipt',false)">З галереї</button></div></div>
-  <div class="card"><h2>🍇 Фото продукту</h2><div class="mut" style="margin-bottom:8px">Упаковка або цінник. Якщо ціни не видно, впишеш її сам.</div>
-   <div class="row wrap"><button class="p" ${busy?'disabled':''} onclick="pick('product',true)">Камера</button><button ${busy?'disabled':''} onclick="pick('product',false)">З галереї</button></div></div>
-  <div class="card"><h2>✍️ Чек вручну</h2><button onclick="newDraft()">Створити порожній чек</button></div>
-  <div class="card"><h2>🏠 Інша витрата</h2>
-   <div class="grid"><div><label>Дата</label><input type="date" id="xd" value="${todayStr()}"></div><div><label>Сума, kr</label><input type="number" id="xa" inputmode="decimal"></div></div>
-   <label>Категорія</label><select id="xc">${Object.entries(XCATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
-   <label>Примітка</label><input id="xn" placeholder="напр. оренда">
-   <label class="row" style="margin-top:10px"><input type="checkbox" id="xr" style="width:auto"> повторювати щомісяця</label>
-   <div style="margin-top:10px"><button class="p" onclick="addExpense()">Зберегти</button></div></div>`;
+  return `<h1>${t('n_add')}</h1>
+  ${hasKey()?'':`<div class="warn">${t('need_key')}</div>`}
+  ${busy?`<div class="card"><span class="spin"></span> ${t('busy_recog')}</div>`:''}${msgBox()}
+  <div class="card"><h2>${t('q_title')}</h2><textarea id="qt" rows="3" placeholder="${esc(t('q_hint'))}" oninput="qtext=this.value">${esc(qtext)}</textarea>
+   <div style="margin-top:8px"><button class="p" ${busy?'disabled':''} onclick="quickParse()">${t('q_btn')}</button></div></div>
+  <div class="card"><h2>${t('photo_receipt')}</h2><div class="mut" style="margin-bottom:8px">${t('photo_receipt_hint')}</div>
+   <div class="row wrap"><button class="p" ${busy?'disabled':''} onclick="pick('receipt',true)">${t('camera')}</button><button ${busy?'disabled':''} onclick="pick('receipt',false)">${t('gallery')}</button></div></div>
+  <div class="card"><h2>${t('photo_prod')}</h2><div class="mut" style="margin-bottom:8px">${t('photo_prod_hint')}</div>
+   <div class="row wrap"><button class="p" ${busy?'disabled':''} onclick="pick('product',true)">${t('camera')}</button><button ${busy?'disabled':''} onclick="pick('product',false)">${t('gallery')}</button></div></div>
+  <div class="card"><h2>${t('manual_receipt')}</h2><button onclick="newDraft()">${t('new_empty')}</button></div>
+  <div class="card"><h2>${t('other_expense')}</h2>
+   <div class="grid"><div><label>${t('date')}</label><input type="date" id="xd" value="${todayStr()}"></div><div><label>${t('amount')}</label><input type="number" id="xa" inputmode="decimal"></div></div>
+   <label>${t('category')}</label><select id="xc">${opts(XK,xl)}</select>
+   <label>${t('note')}</label><input id="xn" placeholder="${esc(t('note_ph'))}">
+   <label class="row" style="margin-top:10px"><input type="checkbox" id="xr" style="width:auto"> ${t('recurring')}</label>
+   <div style="margin-top:10px"><button class="p" onclick="addExpense()">${t('save')}</button></div></div>`;
 }
 function pick(m,cam){mode=m;(cam?$('#fcam'):$('#fgal')).click()}
 async function onFiles(files){
@@ -241,123 +342,208 @@ async function onFiles(files){
   try{
     const imgs=[];for(const f of files)imgs.push(await fileToB64(f));
     const user=mode==='receipt'?'Read this receipt (images are parts of one receipt, in order). Today is '+todayStr()+'.':'Identify the food products visible in this photo (packaging or shelf label). Date: '+todayStr()+'. Use the price only if visible.';
-    const t=await callAI({system:SYS,user,images:imgs,json:true});
-    const j=parseJSON(t);
+    const raw=await callAI({system:sysReceipt(),user,images:imgs,json:true});
+    const j=parseJSON(raw);
     draft={store:j.store&&j.store!=='null'?j.store:'',date:/^\d{4}-\d{2}-\d{2}$/.test(j.date||'')?j.date:todayStr(),total:Number(j.total)||0,items:(j.items||[]).map(normItem)};
     if(mode==='product'&&!draft.total)draft.total=draft.items.reduce((s,i)=>s+i.price,0);
     editId=null;busy=false;view='edit';render();window.scrollTo(0,0);
-  }catch(e){busy=false;msg='Помилка: '+e.message;render()}
+  }catch(e){busy=false;msg=t('err',{e:e.message});render()}
 }
 function newDraft(){draft={store:'',date:todayStr(),total:0,items:[]};editId=null;setView('edit')}
 function addExpense(){
-  const a=Number($('#xa').value);if(!a){return}
+  const a=Number($('#xa').value);if(!a)return;
   const e={id:uid(),date:$('#xd').value||todayStr(),cat:$('#xc').value,amount:a,note:$('#xn').value,mod:Date.now()};
   D.expenses.push(e);
-  if($('#xr').checked)D.recur.push({id:uid(),cat:e.cat,amount:a,note:e.note,from:monthOf(e.date)});
-  persist();setView('home');
+  if($('#xr').checked)D.recur.push({id:uid(),cat:e.cat,amount:a,note:e.note,from:monthOf(e.date),mod:Date.now()});
+  persist();month=monthOf(e.date);setView('home');
 }
 function delExpense(id){D.expenses=D.expenses.filter(e=>e.id!==id);D.deleted[id]=Date.now();persist();render()}
 function ensureRecurring(){
   const m=monthOf(todayStr());
-  for(const t of D.recur){if(t.from>m)continue;const id='r-'+t.id+'-'+m;if(D.deleted[id]||D.expenses.some(e=>e.id===id))continue;D.expenses.push({id,date:m+'-01',cat:t.cat,amount:t.amount,note:(t.note||'')+' (щомісяця)',mod:Date.now()})}
-  persist();
+  for(const r of D.recur){if(r.from>m)continue;const id='r-'+r.id+'-'+m;if(D.deleted[id]||D.expenses.some(e=>e.id===id))continue;D.expenses.push({id,date:m+'-01',cat:r.cat,amount:r.amount,note:((r.note||'')+' '+t('monthly_suffix')).trim(),mod:Date.now()})}
+  persist(false);
 }
 
-/* ===================== Редактор чека ===================== */
+/* ===== Quick entry in words ===== */
+async function quickParse(){
+  const txt=($('#qt')?$('#qt').value:qtext).trim();if(!txt)return;
+  qtext=txt;busy=true;msg='';render();
+  try{
+    const wd=new Date().toLocaleDateString('en-US',{weekday:'long'});
+    const raw=await callAI({system:sysQuick(),user:'Current date: '+todayStr()+' ('+wd+'). Note: '+txt,json:true});
+    const es=(parseJSON(raw).entries||[]).map(normEntry).filter(e=>e.amount>0);
+    busy=false;
+    if(!es.length){msg=t('q_none');render();return}
+    qdraft=es;view='quick';render();window.scrollTo(0,0);
+  }catch(e){busy=false;msg=t('err',{e:e.message});render()}
+}
+function vQuick(){
+  if(!qdraft)return vAdd();
+  return `<h1>${t('q_review')}</h1>${qdraft.map((e,i)=>`<div class="item"><div class="row sp"><b>${kr(e.amount)}</b><button class="sm d" onclick="qdraft.splice(${i},1);if(!qdraft.length){qdraft=null;view='add'}render()">✕</button></div>
+   <div class="grid"><div><label>${t('kind')}</label><select onchange="qdraft[${i}].kind=this.value;qdraft[${i}].cat=this.value==='grocery'?'other_food':'other';render()">${opts(['expense','grocery'],k=>t('k_'+k),e.kind)}</select></div>
+   <div><label>${t('date')}</label><input type="date" value="${e.date}" oninput="qdraft[${i}].date=this.value"></div></div>
+   <div class="grid"><div><label>${t('amount')}</label><input type="number" inputmode="decimal" value="${e.amount}" oninput="qdraft[${i}].amount=Number(this.value)"></div>
+   <div><label>${t('category')}</label><select onchange="qdraft[${i}].cat=this.value">${e.kind==='grocery'?opts(CK,cl,e.cat):opts(XK,xl,e.cat)}</select></div></div>
+   <label>${t('note')}</label><input value="${esc(e.note)}" oninput="qdraft[${i}].note=this.value">
+   ${e.kind==='grocery'?`<div class="grid"><div><label>${t('type')}</label><select onchange="qdraft[${i}].type=this.value">${opts(TK,k=>t('ty_'+k),e.type)}</select></div><div><label>${t('kcal_total')}</label><input type="number" inputmode="decimal" value="${e.kcal}" oninput="qdraft[${i}].kcal=Number(this.value)"></div></div>`
+    :`<label class="row" style="margin-top:8px"><input type="checkbox" style="width:auto" ${e.recurring?'checked':''} onchange="qdraft[${i}].recurring=this.checked"> ${t('recurring')}</label>`}</div>`).join('')}
+  <div class="row"><button class="p" onclick="saveQuick()">${t('save_all')}</button><button onclick="qdraft=null;setView('add')">${t('cancel')}</button></div>`;
+}
+function saveQuick(){
+  if(!qdraft||!qdraft.length)return;
+  for(const e of qdraft){
+    if(!(e.amount>0))continue;
+    if(e.kind==='grocery'){
+      D.receipts.push({id:uid(),store:'',date:e.date,total:e.amount,mod:Date.now(),items:[{raw:'',name:e.note||'—',group:(e.note||'').toLowerCase(),cat:e.cat,qty:1,grams:0,price:e.amount,discount:0,pant:0,type:e.type,kcal:e.type==='none'?0:e.kcal}]});
+    }else{
+      D.expenses.push({id:uid(),date:e.date,cat:e.cat,amount:e.amount,note:e.note,mod:Date.now()});
+      if(e.recurring)D.recur.push({id:uid(),cat:e.cat,amount:e.amount,note:e.note,from:monthOf(e.date),mod:Date.now()});
+    }
+  }
+  month=monthOf(qdraft[0].date);qdraft=null;qtext='';persist();setView('home');
+}
+
+/* ===== Receipt editor ===== */
 function vEdit(){
   if(!draft)return vAdd();
-  const sum=draft.items.reduce((s,i)=>s+Number(i.price||0),0);
-  const diff=Math.abs(sum-Number(draft.total||0));
-  return `<h1>${editId?'Редагування чека':'Перевір розпізнане'}</h1>
-  <div class="card"><div class="grid"><div><label>Магазин</label><input value="${esc(draft.store)}" oninput="draft.store=this.value"></div><div><label>Дата</label><input type="date" value="${draft.date}" oninput="draft.date=this.value"></div></div>
-  <label>Сума чека, kr</label><input type="number" inputmode="decimal" value="${draft.total}" oninput="draft.total=Number(this.value);chk()">
+  return `<h1>${editId?t('ed_edit'):t('ed_new')}</h1>
+  <div class="card"><div class="grid"><div><label>${t('store')}</label><input value="${esc(draft.store)}" oninput="draft.store=this.value"></div><div><label>${t('date')}</label><input type="date" value="${draft.date}" oninput="draft.date=this.value"></div></div>
+  <label>${t('receipt_total')}</label><input type="number" inputmode="decimal" value="${draft.total}" oninput="draft.total=Number(this.value);chk()">
   <div id="chk"></div></div>
   ${draft.items.map((it,i)=>`<div class="item"><div class="row sp"><b style="font-size:13px" class="mut">${esc(it.raw)}</b><button class="sm d" onclick="draft.items.splice(${i},1);render()">✕</button></div>
-   <label>Назва</label><input value="${esc(it.name)}" oninput="draft.items[${i}].name=this.value">
-   <div class="g"><div><label>Ціна, kr</label><input type="number" inputmode="decimal" value="${it.price}" oninput="draft.items[${i}].price=Number(this.value);chk()"></div>
-   <div><label>К-сть</label><input type="number" inputmode="decimal" value="${it.qty}" oninput="draft.items[${i}].qty=Number(this.value)"></div>
-   <div><label>Вага/об'єм, г/мл</label><input type="number" inputmode="decimal" value="${it.grams||''}" oninput="draft.items[${i}].grams=Number(this.value)"></div></div>
-   <div class="g"><div><label>Ккал (всього)</label><input type="number" inputmode="decimal" value="${it.kcal}" oninput="draft.items[${i}].kcal=Number(this.value)"></div>
-   <div><label>Знижка</label><input type="number" inputmode="decimal" value="${it.discount||''}" oninput="draft.items[${i}].discount=Number(this.value)"></div>
-   <div><label>Пфанд</label><input type="number" inputmode="decimal" value="${it.pant||''}" oninput="draft.items[${i}].pant=Number(this.value)"></div></div>
-   <div class="grid"><div><label>Категорія</label><select onchange="draft.items[${i}].cat=this.value">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${it.cat===k?'selected':''}>${v}</option>`).join('')}</select></div>
-   <div><label>Тип</label><select onchange="draft.items[${i}].type=this.value;if(this.value==='none')draft.items[${i}].kcal=0;render()">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${it.type===k?'selected':''}>${v}</option>`).join('')}</select></div></div>
-   <label>Ключ порівняння (однакові товари з різних магазинів)</label><input value="${esc(it.group)}" oninput="draft.items[${i}].group=this.value.toLowerCase()"></div>`).join('')}
-  <div class="row wrap" style="margin-bottom:10px"><button onclick="draft.items.push(normItem({raw:'',name:'',price:0,qty:1,type:'stock'}));render()">+ Позиція</button></div>
-  <div class="row"><button class="p" onclick="saveDraft()">Зберегти чек</button><button onclick="draft=null;setView('add')">Скасувати</button></div>`;
+   <label>${t('name')}</label><input value="${esc(it.name)}" oninput="draft.items[${i}].name=this.value">
+   <div class="g"><div><label>${t('price')}</label><input type="number" inputmode="decimal" value="${it.price}" oninput="draft.items[${i}].price=Number(this.value);chk()"></div>
+   <div><label>${t('qty')}</label><input type="number" inputmode="decimal" value="${it.qty}" oninput="draft.items[${i}].qty=Number(this.value)"></div>
+   <div><label>${t('grams')}</label><input type="number" inputmode="decimal" value="${it.grams||''}" oninput="draft.items[${i}].grams=Number(this.value)"></div></div>
+   <div class="g"><div><label>${t('kcal_total')}</label><input type="number" inputmode="decimal" value="${it.kcal}" oninput="draft.items[${i}].kcal=Number(this.value)"></div>
+   <div><label>${t('discount')}</label><input type="number" inputmode="decimal" value="${it.discount||''}" oninput="draft.items[${i}].discount=Number(this.value)"></div>
+   <div><label>${t('pant')}</label><input type="number" inputmode="decimal" value="${it.pant||''}" oninput="draft.items[${i}].pant=Number(this.value)"></div></div>
+   <div class="grid"><div><label>${t('category')}</label><select onchange="draft.items[${i}].cat=this.value">${opts(CK,cl,it.cat)}</select></div>
+   <div><label>${t('type')}</label><select onchange="draft.items[${i}].type=this.value;if(this.value==='none')draft.items[${i}].kcal=0;render()">${opts(TK,k=>t('ty_'+k),it.type)}</select></div></div>
+   <label>${t('group_key')}</label><input value="${esc(it.group)}" oninput="draft.items[${i}].group=this.value.toLowerCase()"></div>`).join('')}
+  <div class="row wrap" style="margin-bottom:10px"><button onclick="draft.items.push(normItem({raw:'',name:'',price:0,qty:1,type:'stock'}));render()">${t('add_item')}</button></div>
+  <div class="row"><button class="p" onclick="saveDraft()">${t('save_receipt')}</button><button onclick="draft=null;setView('add')">${t('cancel')}</button></div>`;
 }
 function chk(){
   const el=$('#chk');if(!el||!draft)return;
-  const sum=draft.items.reduce((s,i)=>s+Number(i.price||0),0);const diff=sum-Number(draft.total||0);
-  el.innerHTML=Math.abs(diff)>1?`<div class="warn">Сума позицій ${fmt(sum,2)} kr, сума чека ${fmt(draft.total,2)} kr (різниця ${fmt(diff,2)}). Перевір ціни — можливо, щось не розпізнано.</div>`:`<div class="mut" style="margin-top:6px">Суми збігаються ✓</div>`;
+  const sum=draft.items.reduce((s,i)=>s+Number(i.price||0),0),diff=sum-Number(draft.total||0);
+  el.innerHTML=Math.abs(diff)>1?`<div class="warn">${t('sum_bad',{a:fmt(sum,2),b:fmt(draft.total,2),d:fmt(diff,2)})}</div>`:`<div class="mut" style="margin-top:6px">${t('sum_ok')}</div>`;
 }
 function saveDraft(){
   if(!draft)return;
   draft.items=draft.items.filter(i=>i.name||i.price);
   if(!draft.total)draft.total=draft.items.reduce((s,i)=>s+i.price,0);
-  for(const i of draft.items){
-    if(i.raw){D.dict[i.raw.toLowerCase()]={name:i.name,group:i.group,cat:i.cat,type:i.type,kcalG:i.grams>0&&i.kcal>0?i.kcal/i.grams:0,kcalU:i.qty>0&&i.kcal>0?i.kcal/i.qty:0}}
-  }
+  for(const i of draft.items)if(i.raw)D.dict[i.raw.toLowerCase()]={name:i.name,group:i.group,cat:i.cat,type:i.type,kcalG:i.grams>0&&i.kcal>0?i.kcal/i.grams:0,kcalU:i.qty>0&&i.kcal>0?i.kcal/i.qty:0};
   if(editId){const r=D.receipts.find(x=>x.id===editId);Object.assign(r,{store:draft.store,date:draft.date,total:draft.total,items:draft.items,mod:Date.now()})}
   else D.receipts.push({id:uid(),store:draft.store,date:draft.date,total:draft.total,items:draft.items,mod:Date.now()});
   month=monthOf(draft.date);draft=null;editId=null;persist();setView('home');
 }
 function vReceipt(){
   const r=D.receipts.find(x=>x.id===detailId);if(!r)return vHome();
-  return `<h1>${esc(r.store||'Чек')} · ${r.date}</h1><div class="card"><div class="row sp"><span class="mut">Разом</span><b>${kr(r.total)}</b></div>
-  ${r.items.map(i=>`<div class="li"><div>${esc(i.name)}<div class="mut">${i.qty>1?i.qty+' шт · ':''}${i.grams?fmt(i.grams)+' г/мл · ':''}${i.type==='none'?'не їжа':(i.kcal?'≈ '+fmt(i.kcal)+' ккал · ':'')+(i.type==='fast'?'швидке':'запас')}${i.discount?' · −'+fmt(i.discount,2)+' знижка':''}${i.pant?' · пфанд '+fmt(i.pant,2):''}</div></div><b>${fmt(i.price,2)}</b></div>`).join('')}</div>
-  <div class="row"><button class="p" onclick="draft=JSON.parse(JSON.stringify(D.receipts.find(x=>x.id==='${r.id}')));editId='${r.id}';view='edit';render()">Редагувати</button><button class="d" onclick="delReceipt('${r.id}')">Видалити</button><button onclick="setView('home')">Назад</button></div>`;
+  return `<h1>${esc(r.store||t('receipt_word'))} · ${r.date}</h1><div class="card"><div class="row sp"><span class="mut">${t('total')}</span><b>${kr(r.total)}</b></div>
+  ${r.items.map(i=>`<div class="li"><div>${esc(i.name)}<div class="mut">${i.qty>1?i.qty+' '+t('pcs')+' · ':''}${i.grams?fmt(i.grams)+' '+t('gml')+' · ':''}${i.type==='none'?t('not_food'):(i.kcal?'≈ '+fmt(i.kcal)+' '+t('kcal_unit')+' · ':'')+(i.type==='fast'?t('fast_s'):t('stock_s'))}${i.discount?' · −'+fmt(i.discount,2)+' '+t('disc_word'):''}${i.pant?' · '+t('pant_word')+' '+fmt(i.pant,2):''}</div></div><b>${fmt(i.price,2)}</b></div>`).join('')}</div>
+  <div class="row"><button class="p" onclick="draft=JSON.parse(JSON.stringify(D.receipts.find(x=>x.id==='${r.id}')));editId='${r.id}';view='edit';render()">${t('edit')}</button><button class="d" onclick="delReceipt('${r.id}')">${t('delete')}</button><button onclick="setView('home')">${t('back')}</button></div>`;
 }
-function delReceipt(id){if(!confirm('Видалити чек?'))return;D.receipts=D.receipts.filter(r=>r.id!==id);D.deleted[id]=Date.now();persist();setView('home')}
+function delReceipt(id){if(!confirm(t('del_confirm')))return;D.receipts=D.receipts.filter(r=>r.id!==id);D.deleted[id]=Date.now();persist();setView('home')}
 
-/* ===================== Статистика ===================== */
+/* ===== Weekly report ===== */
+function weekSummary(ws){
+  const s=weekStats(ws),p=weekStats(addDays(ws,-7));
+  return {week:ws+' .. '+addDays(ws,6),groceries:Math.round(s.spent),prevWeek:Math.round(p.spent),otherExpenses:Math.round(s.other),weeklyBudget:Math.round((Number(S.budget)||0)*7/30.4),
+    byCategory:groupBy(s.its,i=>i.cat,i=>Math.round(i.price)),topItems:Object.entries(groupBy(s.its,i=>i.name,i=>i.price)).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([n,v])=>[n,Math.round(v)]),
+    quickPurchases:Math.round(s.fastSum),quickKcal:Math.round(s.fastKcal),avgKcalPerDayEstimate:Math.round(s.kcalDay),discountSaved:Math.round(s.disc),receipts:s.rs.length,
+    otherList:s.ex.map(e=>[e.date,xl(e.cat),e.amount,e.note])};
+}
+async function weekAI(ws,silent){
+  if(!hasKey())return;
+  if(!silent){busy=true;msg='';render()}
+  try{
+    const txt=await callAI({system:sysAnalyst(),user:'Weekly report data (NOK):\n'+JSON.stringify(weekSummary(ws))+'\nWrite a short weekly summary: how spending changed vs the previous week, what stood out, and one concrete suggestion for next week.'});
+    const r=D.reports[ws]||(D.reports[ws]={ts:0,seen:false,ai:''});r.ai=txt;r.lang=L;r.ts=Date.now();persist();
+  }catch(e){if(!silent)msg=t('err',{e:e.message})}
+  if(!silent)busy=false;
+  if(view==='week'&&wk===ws)render();
+}
+function autoReports(){
+  const pw=addDays(weekStart(todayStr()),-7);let changed=false;
+  for(let i=0;i<8;i++){
+    const w=addDays(pw,-7*i);if(D.reports[w])continue;
+    const s=weekStats(w);if(s.spent>0||s.other>0){D.reports[w]={ts:Date.now(),seen:i>0,ai:''};changed=true}
+  }
+  if(changed)persist(false);
+  const r=D.reports[pw];if(r&&!r.ai&&hasKey())weekAI(pw,true);
+}
+function vWeek(){
+  const ws=wk,we=addDays(ws,6),s=weekStats(ws),p=weekStats(addDays(ws,-7));
+  const rep=D.reports[ws];if(rep&&!rep.seen){rep.seen=true;rep.ts=Date.now();persist()}
+  const wb=(Number(S.budget)||0)*7/30.4;
+  const delta=p.spent>0?(s.spent-p.spent)/p.spent*100:null;
+  const dmax=Math.max(1,...s.byDay);
+  const byCat=Object.entries(groupBy(s.its,i=>i.cat,i=>i.price)).sort((a,b)=>b[1]-a[1]).slice(0,6),cmax=byCat.length?byCat[0][1]:0;
+  const top=Object.entries(groupBy(s.its,i=>i.name,i=>i.price)).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const has=s.spent>0||s.other>0;
+  return `<div class="row sp"><h1>${t('wk_title',{n:isoWeek(ws)})}</h1><span class="mut">${shortDate(ws)} – ${shortDate(we)}</span></div>
+  <div class="row sp" style="margin-bottom:10px"><button class="sm" onclick="wk=addDays(wk,-7);render()">‹</button><span class="mut">${t('wk_receipts',{n:s.rs.length})}</span><button class="sm" onclick="wk=addDays(wk,7);render()">›</button></div>
+  ${msgBox()}
+  ${has?`<div class="card"><div class="mut">${t('wk_spent')}</div><div class="big">${kr(s.spent)}</div>
+   <div class="mut">${delta!==null?t('vs_prev',{x:(delta>0?'+':'')+fmt(delta)+'%'})+' · ':''}${wb?t('wk_budget',{x:kr(wb)}):''}</div>
+   ${wb?`<div class="bar ${s.spent>wb?'over':''}" style="margin-top:8px"><i style="width:${Math.min(100,s.spent/wb*100)}%"></i></div>`:''}</div>
+  <div class="grid" style="margin-bottom:12px"><div class="kpi"><span class="mut">${t('wk_other')}</span><b>${kr(s.other)}</b></div><div class="kpi"><span class="mut">${t('wk_kcal')}</span><b>${s.kcalDay>0?'≈ '+fmt(s.kcalDay):'—'}</b></div>
+   <div class="kpi"><span class="mut">${t('wk_fast')}</span><b>${kr(s.fastSum)}</b></div><div class="kpi"><span class="mut">${t('disc_saved')}</span><b>${kr(s.disc)}</b></div></div>
+  <div class="card"><h2>${t('daily')}</h2>${s.days.map((d,i)=>barRow(dayName(i)+' '+d.slice(8),s.byDay[i],dmax,kr(s.byDay[i]))).join('')}</div>
+  ${s.other>0?`<div class="card"><h2>${t('wk_other')}</h2>${s.ex.map(e=>`<div class="li"><div>${esc(xl(e.cat))}<div class="mut">${e.date} ${esc(e.note||'')}</div></div><b>${kr(e.amount)}</b></div>`).join('')}</div>`:''}
+  ${byCat.length?`<div class="card"><h2>${t('wk_cat')}</h2>${byCat.map(([k,v])=>barRow(cl(k),v,cmax,kr(v))).join('')}</div>`:''}
+  ${top.length?`<div class="card"><h2>${t('wk_top')}</h2>${top.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><b>${kr(v)}</b></div>`).join('')}</div>`:''}
+  <div class="card"><h2>${t('wk_ai')}</h2>${rep&&rep.ai?`<div class="pre">${esc(rep.ai)}</div>`:''}
+   ${hasKey()?`<div style="margin-top:8px"><button class="p" ${busy?'disabled':''} onclick="weekAI('${ws}')">${rep&&rep.ai?t('wk_regen'):t('wk_gen')}</button> ${busy?`<span class="spin"></span>`:''}</div>`:`<div class="mut">${t('need_key')}</div>`}</div>`
+  :`<div class="card"><div class="mut">${t('wk_nodata')}</div></div>`}`;
+}
+
+/* ===== Stats ===== */
 function vStats(){
-  const s=monthStats(month);
-  const food=s.its.filter(i=>i.type!=='none');
-  const byCat=groupBy(s.its,i=>i.cat,i=>i.price);const catMax=Math.max(0,...Object.values(byCat));
+  const s=monthStats(month),food=s.its.filter(i=>i.type!=='none');
+  const byCat=groupBy(s.its,i=>i.cat,i=>i.price),catMax=Math.max(0,...Object.values(byCat));
   const byStore=groupBy(s.rs,r=>r.store||'—',r=>Number(r.total)||0);
-  const byGroup=groupBy(s.its,i=>i.name,i=>i.price);
-  const top=Object.entries(byGroup).sort((a,b)=>b[1]-a[1]).slice(0,10);
-  const freq={};s.its.forEach(i=>{const k=i.name;freq[k]=(freq[k]||0)+1});
+  const top=Object.entries(groupBy(s.its,i=>i.name,i=>i.price)).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const freq={};s.its.forEach(i=>{freq[i.name]=(freq[i.name]||0)+1});
   const topF=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,10);
-  const fast=s.its.filter(i=>i.type==='fast');
-  const fastSum=fast.reduce((a,i)=>a+i.price,0),fastK=fast.reduce((a,i)=>a+i.kcal,0);
+  const fast=s.its.filter(i=>i.type==='fast'),fastSum=fast.reduce((a,i)=>a+i.price,0),fastK=fast.reduce((a,i)=>a+i.kcal,0);
   const fastBy=Object.entries(groupBy(fast,i=>i.name,i=>i.price)).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const hist=[];for(let k=-5;k<=0;k++){const m=shiftMonth(monthOf(todayStr()),k);hist.push([m,monthStats(m).spent])}
-  const hmax=Math.max(1,...hist.map(h=>h[1]));
-  const kcalCat=groupBy(food,i=>i.cat,i=>i.kcal);
-  return `<h1>Статистика</h1>${monthNav()}
-  <div class="card"><h2>Куди йдуть гроші</h2>${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>barRow(CATS[k]||k,v,catMax,kr(v)+' · '+fmt(s.spent?v/s.spent*100:0)+'%')).join('')||'<div class="mut">Нема даних</div>'}</div>
-  <div class="card"><h2>Магазини</h2>${Object.entries(byStore).map(([k,v])=>barRow(k,v,s.spent,kr(v))).join('')||'<div class="mut">Нема даних</div>'}</div>
-  <div class="card"><h2>Найбільше грошей</h2>${top.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><b>${kr(v)}</b></div>`).join('')||'<div class="mut">Нема даних</div>'}</div>
-  <div class="card"><h2>Найчастіше купуєш</h2>${topF.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><b>${v}×</b></div>`).join('')||'<div class="mut">Нема даних</div>'}</div>
-  <div class="card"><h2>Швидкі покупки (напої, солодке, випічка)</h2>
-   <div class="row sp"><span>Витрати</span><b>${kr(fastSum)}</b></div><div class="row sp"><span>Калорії</span><b>≈ ${fmt(fastK)} ккал</b></div>
-   <div class="mut">${fastSum&&s.spent?fmt(fastSum/s.spent*100)+'% продуктових витрат':''}</div>
+  const hmax=Math.max(1,...hist.map(h=>h[1])),kcalCat=groupBy(food,i=>i.cat,i=>i.kcal);
+  const nd=`<div class="mut">${t('no_data')}</div>`;
+  return `<h1>${t('st_title')}</h1>${monthNav()}
+  <div class="card"><h2>${t('where_money')}</h2>${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>barRow(cl(k),v,catMax,kr(v)+' · '+fmt(s.spent?v/s.spent*100:0)+'%')).join('')||nd}</div>
+  <div class="card"><h2>${t('stores')}</h2>${Object.entries(byStore).map(([k,v])=>barRow(k,v,s.spent,kr(v))).join('')||nd}</div>
+  <div class="card"><h2>${t('top_money')}</h2>${top.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><b>${kr(v)}</b></div>`).join('')||nd}</div>
+  <div class="card"><h2>${t('top_freq')}</h2>${topF.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><b>${v}×</b></div>`).join('')||nd}</div>
+  <div class="card"><h2>${t('fast_title')}</h2>
+   <div class="row sp"><span>${t('costs')}</span><b>${kr(fastSum)}</b></div><div class="row sp"><span>${t('calories')}</span><b>≈ ${fmt(fastK)} ${t('kcal_unit')}</b></div>
+   <div class="mut">${fastSum&&s.spent?t('pct_food',{p:fmt(fastSum/s.spent*100)}):''}</div>
    ${fastBy.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><span>${kr(v)}</span></div>`).join('')}</div>
-  <div class="card"><h2>Калорії за категоріями</h2>${Object.entries(kcalCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>barRow(CATS[k]||k,v,Math.max(...Object.values(kcalCat)),'≈ '+fmt(v)+' ккал')).join('')||'<div class="mut">Нема даних</div>'}
-   <div class="mut" style="margin-top:8px">Це калорії купленого, розподілені по днях. Запасні товари («виноград») розтягуються до наступної покупки, але не довше ${S.stockMaxDays} днів. Їжа поза домом і чужі порції не враховані.</div></div>
-  <div class="card"><h2>Останні 6 місяців</h2>${hist.map(([m,v])=>barRow(monthName(m),v,hmax,kr(v))).join('')}</div>`;
+  <div class="card"><h2>${t('kcal_by_cat')}</h2>${Object.entries(kcalCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>barRow(cl(k),v,Math.max(...Object.values(kcalCat)),'≈ '+fmt(v)+' '+t('kcal_unit'))).join('')||nd}
+   <div class="mut" style="margin-top:8px">${t('kcal_note',{d:S.stockMaxDays})}</div></div>
+  <div class="card"><h2>${t('last6')}</h2>${hist.map(([m,v])=>barRow(monthName(m),v,hmax,kr(v))).join('')}</div>`;
 }
 
-/* ===================== Економія ===================== */
+/* ===== Savings ===== */
 function vSave(){
-  const s=monthStats(month);
-  const cmp=priceCompare().slice(0,6);
-  const fast=s.its.filter(i=>i.type==='fast');const fastSum=fast.reduce((a,i)=>a+i.price,0);
-  const gk={};s.its.filter(i=>i.type!=='none'&&i.kcal>0&&i.price>0).forEach(i=>{const k=i.name;gk[k]=gk[k]||{p:0,k:0};gk[k].p+=i.price;gk[k].k+=i.kcal});
-  const exp=Object.entries(gk).filter(([,v])=>v.k>=300).map(([n,v])=>[n,v.p/v.k*1000]).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  const cheap=Object.entries(gk).filter(([,v])=>v.k>=300).map(([n,v])=>[n,v.p/v.k*1000]).sort((a,b)=>a[1]-b[1]).slice(0,5);
-  return `<h1>Економія</h1>${monthNav()}
-  <div class="card"><h2>Той самий товар — дешевше в іншому місці</h2>
-   ${cmp.length?cmp.map(c=>`<div class="li"><div>${esc(c.name)}<div class="mut">платив у середньому ${fmt(c.avg,0)} kr/кг, найдешевше було ${fmt(c.bestP,0)} kr/кг (${esc(c.best.store||'?')}, ${c.best.date}${c.best.discount>0?', була знижка':''})</div></div><b>до ${kr(c.save)}</b></div>`).join(''):'<div class="mut">Потрібно мінімум дві покупки одного товару з відомою вагою. Додай більше чеків — порівняння з\'явиться само.</div>'}</div>
-  <div class="card"><h2>Імпульсні покупки</h2><div class="row sp"><span>Швидкі покупки за місяць</span><b>${kr(fastSum)}</b></div><div class="mut">За рік це ≈ ${kr(fastSum*12)}, якщо темп збережеться.</div></div>
-  <div class="card"><h2>Дорога енергія (kr за 1000 ккал)</h2>${exp.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><b>${fmt(v,0)}</b></div>`).join('')||'<div class="mut">Нема даних</div>'}
-   <h3>Найдешевша енергія</h3>${cheap.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><b>${fmt(v,0)}</b></div>`).join('')}</div>
-  <div class="card"><h2>Знижки й пфанд</h2><div class="row sp"><span>Заощаджено знижками</span><b>${kr(s.disc)}</b></div><div class="row sp"><span>Пфанд у чеках (можна повернути)</span><b>${kr(s.pant)}</b></div></div>
-  <div class="card"><h2>🤖 Аналіз від AI</h2><div class="mut" style="margin-bottom:8px">Надсилає моделі лише зведення за місяць, без фото.</div>
-   <button class="p" ${busy?'disabled':''} onclick="aiAnalyze()">Отримати поради</button>
-   ${busy?'<div style="margin-top:8px"><span class="spin"></span> Думаю…</div>':''}${aiText?`<div class="pre" style="margin-top:10px">${esc(aiText)}</div>`:''}${msg?`<div class="warn">${esc(msg)}</div>`:''}</div>`;
+  const s=monthStats(month),cmp=priceCompare().slice(0,6);
+  const fastSum=s.its.filter(i=>i.type==='fast').reduce((a,i)=>a+i.price,0);
+  const gk={};s.its.filter(i=>i.type!=='none'&&i.kcal>0&&i.price>0).forEach(i=>{gk[i.name]=gk[i.name]||{p:0,k:0};gk[i.name].p+=i.price;gk[i.name].k+=i.kcal});
+  const en=Object.entries(gk).filter(([,v])=>v.k>=300).map(([n,v])=>[n,v.p/v.k*1000]);
+  const exp=[...en].sort((a,b)=>b[1]-a[1]).slice(0,5),cheap=[...en].sort((a,b)=>a[1]-b[1]).slice(0,5);
+  const nd=`<div class="mut">${t('no_data')}</div>`;
+  return `<h1>${t('sv_title')}</h1>${monthNav()}
+  <div class="card"><h2>${t('same_cheaper')}</h2>
+   ${cmp.length?cmp.map(c=>`<div class="li"><div>${esc(c.name)}<div class="mut">${t('gap_line',{a:fmt(c.avg,0),b:fmt(c.bestP,0),s:esc(c.best.store||'?'),d:c.best.date,x:c.best.discount>0?t('was_disc'):''})}</div></div><b>${t('up_to',{x:kr(c.save)})}</b></div>`).join(''):`<div class="mut">${t('need_two')}</div>`}</div>
+  <div class="card"><h2>${t('impulse')}</h2><div class="row sp"><span>${t('fast_month')}</span><b>${kr(fastSum)}</b></div><div class="mut">${t('per_year',{x:kr(fastSum*12)})}</div></div>
+  <div class="card"><h2>${t('exp_energy')}</h2>${exp.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><b>${fmt(v,0)}</b></div>`).join('')||nd}
+   <h3>${t('cheap_energy')}</h3>${cheap.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><b>${fmt(v,0)}</b></div>`).join('')}</div>
+  <div class="card"><h2>${t('disc_pant')}</h2><div class="row sp"><span>${t('saved_disc')}</span><b>${kr(s.disc)}</b></div><div class="row sp"><span>${t('pant_total')}</span><b>${kr(s.pant)}</b></div></div>
+  <div class="card"><h2>${t('ai_title')}</h2><div class="mut" style="margin-bottom:8px">${t('ai_hint')}</div>
+   <button class="p" ${busy?'disabled':''} onclick="aiAnalyze()">${t('ai_btn')}</button>
+   ${busy?`<div style="margin-top:8px"><span class="spin"></span> ${t('thinking')}</div>`:''}${aiText?`<div class="pre" style="margin-top:10px">${esc(aiText)}</div>`:''}${msgBox()}</div>`;
 }
 async function aiAnalyze(){
   const s=monthStats(month);
@@ -367,31 +553,30 @@ async function aiAnalyze(){
     fastSpend:Math.round(s.its.filter(i=>i.type==='fast').reduce((a,i)=>a+i.price,0)),
     priceGaps:priceCompare().slice(0,5).map(c=>({item:c.name,avgPerKg:Math.round(c.avg),bestPerKg:Math.round(c.bestP),store:c.best.store}))};
   busy=true;msg='';aiText='';render();
-  try{aiText=await callAI({system:'Ти фінансовий і харчовий порадник. Користувач живе в Норвегії, купує в Spar і Extra, хоче заощадити й схуднути без шкоди здоров\'ю. Відповідай українською, чесно й конкретно, без води. Спирайся лише на надані дані, скажи прямо, якщо їх замало. Калорії — оцінка з чеків, не точний облік. 5–7 пунктів із конкретними діями та сумами в kr.',user:'Ось зведення за місяць:\n'+JSON.stringify(sum)})}
-  catch(e){msg='Помилка: '+e.message}
+  try{aiText=await callAI({system:sysAnalyst(),user:'Monthly summary (NOK):\n'+JSON.stringify(sum)})}catch(e){msg=t('err',{e:e.message})}
   busy=false;render();
 }
 
-/* ===================== Налаштування ===================== */
+/* ===== Settings ===== */
 function vSet(){
-  return `<h1>Налаштування</h1>
-  <div class="card"><h2>AI для розпізнавання</h2>
-   <label>Провайдер</label><select onchange="S.provider=this.value;persistS();render()"><option value="gemini" ${S.provider==='gemini'?'selected':''}>Gemini</option><option value="claude" ${S.provider==='claude'?'selected':''}>Claude</option></select>
-   ${S.provider==='gemini'?`<label>Ключ Gemini API</label><input type="password" value="${esc(S.geminiKey)}" oninput="S.geminiKey=this.value.trim();persistS()"><label>Модель</label><input value="${esc(S.geminiModel)}" oninput="S.geminiModel=this.value.trim();persistS()">`
-   :`<label>Ключ Claude API</label><input type="password" value="${esc(S.claudeKey)}" oninput="S.claudeKey=this.value.trim();persistS()"><label>Модель</label><input value="${esc(S.claudeModel)}" oninput="S.claudeModel=this.value.trim();persistS()">`}
-   <div class="mut" style="margin-top:8px">Ключ зберігається лише в цьому браузері й не синхронізується з Drive. Фото чека йдуть напряму до обраного провайдера.</div></div>
-  <div class="card"><h2>Бюджет і калорії</h2>
-   <label>Бюджет на продукти, kr/місяць</label><input type="number" value="${S.budget}" oninput="S.budget=Number(this.value);persistS()">
-   <label>Максимум днів, на які розтягується запас</label><input type="number" value="${S.stockMaxDays}" oninput="S.stockMaxDays=Number(this.value);persistS()">
-   <div class="mut" style="margin-top:6px">Якщо виноград куплено, а наступна покупка через 30 днів, калорії розподіляться лише на цей максимум.</div></div>
-  <div class="card"><h2>Google Drive</h2>
-   <label>OAuth Client ID (Web application)</label><input value="${esc(S.clientId)}" oninput="S.clientId=this.value.trim();persistS()" placeholder="xxxx.apps.googleusercontent.com">
-   <div class="mut" style="margin:6px 0">Дані лежать у прихованій папці застосунку на твоєму Drive. Потрібен Client ID з дозволеним origin (твоя сторінка GitHub Pages). Працює лише зі сторінки за https, не з файлу.</div>
-   <button class="p" ${busy?'disabled':''} onclick="syncDrive()">Синхронізувати</button>
-   ${msg?`<div class="warn">${esc(msg)}</div>`:''}</div>
-  <div class="card"><h2>Резервна копія</h2><div class="row wrap">
-   <button onclick="exportJSON()">Зберегти JSON</button><button onclick="$('#fimp').click()">Завантажити JSON</button><button onclick="exportCSV()">CSV позицій</button></div></div>
-  <div class="card"><h2>Небезпечна зона</h2><button class="d" onclick="if(confirm('Стерти всі дані на цьому пристрої?')){D={receipts:[],expenses:[],recur:[],dict:{},deleted:{}};persist();setView('home')}">Стерти всі дані</button></div>`;
+  return `<h1>${t('set_title')}</h1>
+  <div class="card"><h2>${t('language')}</h2><select onchange="S.lang=this.value;L=this.value;persistS();render()"><option value="uk" ${L==='uk'?'selected':''}>Українська</option><option value="en" ${L==='en'?'selected':''}>English</option><option value="no" ${L==='no'?'selected':''}>Norsk</option></select></div>
+  <div class="card"><h2>${t('ai_recog')}</h2>
+   <label>${t('provider')}</label><select onchange="S.provider=this.value;persistS();render()"><option value="gemini" ${S.provider==='gemini'?'selected':''}>Gemini</option><option value="claude" ${S.provider==='claude'?'selected':''}>Claude</option></select>
+   ${S.provider==='gemini'?`<label>${t('key_gemini')}</label><input type="password" value="${esc(S.geminiKey)}" oninput="S.geminiKey=this.value.trim();persistS()"><label>${t('model')}</label><input value="${esc(S.geminiModel)}" oninput="S.geminiModel=this.value.trim();persistS()">`
+   :`<label>${t('key_claude')}</label><input type="password" value="${esc(S.claudeKey)}" oninput="S.claudeKey=this.value.trim();persistS()"><label>${t('model')}</label><input value="${esc(S.claudeModel)}" oninput="S.claudeModel=this.value.trim();persistS()">`}
+   <div class="mut" style="margin-top:8px">${t('key_note')}</div></div>
+  <div class="card"><h2>${t('budget_cal')}</h2>
+   <label>${t('budget_lbl')}</label><input type="number" value="${S.budget}" oninput="S.budget=Number(this.value);persistS()">
+   <label>${t('stock_max')}</label><input type="number" value="${S.stockMaxDays}" oninput="S.stockMaxDays=Number(this.value);persistS()">
+   <div class="mut" style="margin-top:6px">${t('stock_note')}</div></div>
+  <div class="card"><h2>${t('drive')}</h2>
+   <label>${t('cid')}</label><input value="${esc(S.clientId)}" oninput="S.clientId=this.value.trim();persistS()" placeholder="${esc(DEFAULT_CID)}">
+   <div class="mut" style="margin:6px 0">${t('drive_note')}</div>
+   <button class="p" ${busy?'disabled':''} onclick="syncDrive()">${t('sync')}</button>${msgBox()}</div>
+  <div class="card"><h2>${t('backup')}</h2><div class="row wrap">
+   <button onclick="exportJSON()">${t('save_json')}</button><button onclick="$('#fimp').click()">${t('load_json')}</button><button onclick="exportCSV()">${t('csv_items')}</button></div></div>
+  <div class="card"><h2>${t('danger')}</h2><button class="d" onclick="if(confirm(t('wipe_confirm'))){D={receipts:[],expenses:[],recur:[],dict:{},deleted:{},reports:{}};persist(false);setView('home')}">${t('wipe')}</button></div>`;
 }
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
 function exportJSON(){download('chekapp-'+todayStr()+'.json',JSON.stringify(D),'application/json')}
@@ -402,60 +587,66 @@ function exportCSV(){
   download('chekapp-items-'+todayStr()+'.csv',rows.join('\n'),'text/csv');
 }
 function mergeData(a,b){
-  const out={receipts:[],expenses:[],recur:[],dict:{...(b.dict||{}),...(a.dict||{})},deleted:{...(b.deleted||{}),...(a.deleted||{})}};
+  const out={receipts:[],expenses:[],recur:[],dict:{...(b.dict||{}),...(a.dict||{})},deleted:{...(b.deleted||{}),...(a.deleted||{})},reports:{}};
   for(const k of ['receipts','expenses','recur']){
     const map=new Map();
     [...(b[k]||[]),...(a[k]||[])].forEach(x=>{const p=map.get(x.id);if(!p||(x.mod||0)>=(p.mod||0))map.set(x.id,x)});
     out[k]=[...map.values()].filter(x=>!out.deleted[x.id]);
   }
+  const ra=a.reports||{},rb=b.reports||{};
+  for(const w of new Set([...Object.keys(ra),...Object.keys(rb)])){
+    const x=ra[w],y=rb[w];
+    if(!x||!y){out.reports[w]=x||y;continue}
+    const n=(x.ts||0)>=(y.ts||0)?{...x}:{...y};n.seen=!!(x.seen||y.seen);if(!n.ai)n.ai=x.ai||y.ai||'';out.reports[w]=n;
+  }
   return out;
 }
 
-/* ===================== Google Drive (appDataFolder) ===================== */
-let gToken=null;
-function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej(new Error('Не вдалося завантажити Google Sign-In'));document.head.appendChild(s)})}
+/* ===== Google Drive (appDataFolder) ===== */
+function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej(new Error(t('gis_fail')));document.head.appendChild(s)})}
 function getToken(){return new Promise(async(res,rej)=>{
   try{await loadGIS();
-    const tc=google.accounts.oauth2.initTokenClient({client_id:S.clientId,scope:'https://www.googleapis.com/auth/drive.appdata',callback:r=>{if(r.error)return rej(new Error(r.error));gToken=r.access_token;res(gToken)},error_callback:e=>rej(new Error(e.type||'Авторизацію скасовано'))});
+    const tc=google.accounts.oauth2.initTokenClient({client_id:CID(),scope:'https://www.googleapis.com/auth/drive.appdata',callback:r=>{if(r.error)return rej(new Error(r.error));gToken=r.access_token;res(gToken)},error_callback:e=>rej(new Error(e.type||t('auth_cancel')))});
     tc.requestAccessToken({prompt:gToken?'':'consent'});
   }catch(e){rej(e)}})}
-async function dfetch(url,opt={}){
-  if(!gToken)await getToken();
-  let r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+gToken}});
-  if(r.status===401){await getToken();r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+gToken}})}
+async function dfetch(url,opt={},silent){
+  if(!gToken){if(silent)throw new Error('no token');await getToken()}
+  const go=()=>fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+gToken}});
+  let r=await go();
+  if(r.status===401){if(silent){gToken=null;throw new Error('expired')}await getToken();r=await go()}
   if(!r.ok)throw new Error('Drive '+r.status);
   return r;
 }
-async function syncDrive(){
-  if(!S.clientId){msg='Вкажи Google Client ID';render();return}
-  busy=true;msg='';render();
+async function syncDrive(silent){
+  if(silent===true&&!gToken)return;
+  silent=silent===true;
+  if(!silent){busy=true;msg='';render()}
   try{
-    const NAME='chekapp-data.json';
-    const q=encodeURIComponent("name='"+NAME+"'");
-    const list=await (await dfetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q='+q+'&fields=files(id)')).json();
-    let id=list.files&&list.files[0]&&list.files[0].id;
-    if(id){const remote=await (await dfetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media')).json();D=mergeData(D,remote)}
-    persist();
+    const NAME='chekapp-data.json',q=encodeURIComponent("name='"+NAME+"'");
+    const list=await (await dfetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q='+q+'&fields=files(id)',{},silent)).json();
+    const id=list.files&&list.files[0]&&list.files[0].id;
+    if(id){const remote=await (await dfetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{},silent)).json();D=mergeData(D,remote)}
+    persist(false);
     const body=JSON.stringify(D);
-    if(id){await dfetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body})}
+    if(id){await dfetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body},silent)}
     else{
       const bd='b'+uid();
       const mp='--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify({name:NAME,parents:['appDataFolder']})+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--';
-      await dfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp});
+      await dfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp},silent);
     }
-    msg='Синхронізовано '+new Date().toLocaleTimeString('uk-UA');
-  }catch(e){msg='Помилка Drive: '+e.message}
-  busy=false;render();
+    if(!silent)msg=t('synced',{t:new Date().toLocaleTimeString(LOC[L])});
+  }catch(e){if(!silent)msg=t('drive_err',{e:e.message})}
+  if(!silent){busy=false;render()}else if(['home','week','stats','save'].includes(view))render();
 }
 
-/* ===================== Старт ===================== */
+/* ===== start ===== */
 $('#fcam').onchange=e=>{onFiles(e.target.files);e.target.value=''};
 $('#fgal').onchange=e=>{onFiles(e.target.files);e.target.value=''};
 $('#fimp').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const j=JSON.parse(await f.text());D=mergeData(D,j);persist();msg='Імпортовано';render()}catch(err){msg='Некоректний JSON';render()}
+  try{const j=JSON.parse(await f.text());D=mergeData(D,j);persist(false);msg=t('imported');render()}catch(err){msg=t('bad_json');render()}
 };
-if(typeof document!=='undefined'){ensureRecurring();render();if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(typeof document!=='undefined'&&!window.__NOINIT){ensureRecurring();autoReports();render();if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 </body>
 </html>
