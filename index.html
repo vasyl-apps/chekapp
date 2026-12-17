@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Чеки й харчування</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f7a55">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAQMAAABoEv5EAAAABlBMVEX///8felWMaQM0AAAAoklEQVR42u2XMQ7CMAxFbVOp3cjATkdOgXIwJLL1WHAT4ARkQwjB70ATKmAnwPeSWE9OojwPiULehwkBAQFBkeCsQ7S8krKBAgAQijhVlSbQ+zinKBqkQRr8ZrXx0wbp429AJaGR4FSeH14mfqayMPG5O4bQ/XKyXdUh5TZes5VHQa7o4rqOt+kh5bnhfBOcqrOXiuMVuws2p7wn/7UEBD8PepbmYrTwaQTMAAAAAElFTkSuQmCC">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d2320;--mut:#6b736e;--line:#e4e2da;--acc:#1f7a55;--acc2:#e8f3ee;--warn:#b4531a;--warnbg:#fbeee3;--bad:#b3261e;--bar:#cfe6da}
+@media(prefers-color-scheme:dark){:root{--bg:#141716;--card:#1d2220;--ink:#e9ece9;--mut:#9aa39d;--line:#2d3431;--acc:#4cc38a;--acc2:#1d2f27;--warn:#f0a066;--warnbg:#33261b;--bad:#ff8a80;--bar:#25493a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:84px}
+#main{max-width:720px;margin:0 auto;padding:14px 14px 20px}
+h1{font-size:20px;margin:6px 0 12px}h2{font-size:16px;margin:0 0 8px}h3{font-size:14px;margin:12px 0 6px;color:var(--mut);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center}.sp{justify-content:space-between}.wrap{flex-wrap:wrap}
+.big{font-size:28px;font-weight:700;letter-spacing:-.5px}.mut{color:var(--mut);font-size:13px}.warn{background:var(--warnbg);color:var(--warn);padding:8px 10px;border-radius:10px;font-size:13px;margin:8px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.kpi b{display:block;font-size:20px}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;border-radius:12px;cursor:pointer}
+button.p{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+button.d{color:var(--bad)}button.sm{padding:6px 10px;font-size:13px}button:disabled{opacity:.5}
+input,select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+.bar{height:8px;background:var(--bar);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}.bar.over i{background:var(--bad)}
+.li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.li:last-child{border:0}
+.item{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;background:var(--bg)}
+.item .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;border:0;background:none;padding:8px 2px;font-size:12px;color:var(--mut);border-radius:10px}
+nav button.on{color:var(--acc);font-weight:700;background:var(--acc2)}nav button span{display:block;font-size:19px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;background:var(--acc2);color:var(--acc)}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px}@keyframes s{to{transform:rotate(360deg)}}
+.pre{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div id="main"></div>
+<nav id="nav"></nav>
+<input type="file" id="fcam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fgal" accept="image/*" multiple hidden>
+<input type="file" id="fimp" accept="application/json" hidden>
+<script>
+/* ===================== Допоміжне ===================== */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const fmt=(n,d=0)=>Number(n||0).toLocaleString('uk-UA',{minimumFractionDigits:d,maximumFractionDigits:d});
+const kr=n=>fmt(n,0)+' kr';
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const toDate=s=>new Date(s+'T12:00:00');
+const dayDiff=(a,b)=>Math.round((toDate(b)-toDate(a))/864e5);
+const addDays=(s,n)=>{const d=toDate(s);d.setDate(d.getDate()+n);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const monthOf=s=>s.slice(0,7);
+const daysIn=m=>{const [y,mo]=m.split('-').map(Number);return new Date(y,mo,0).getDate()};
+const shiftMonth=(m,k)=>{const [y,mo]=m.split('-').map(Number);const d=new Date(y,mo-1+k,1);return d.getFullYear()+'-'+p2(d.getMonth()+1)};
+const MN=['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+const monthName=m=>{const [y,mo]=m.split('-').map(Number);return MN[mo-1]+' '+y};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+
+const CATS={meat:"М'ясо і риба",dairy:'Молочне й яйця',produce:'Овочі й фрукти',bakery:'Хліб і випічка',grain:'Крупи, макарони',snack:'Снеки й солодке',drink:'Напої',ready:'Готова їжа',other_food:'Інша їжа',household:'Побут і гігієна',other:'Інше'};
+const XCATS={housing:'Житло',utilities:'Комунальні',transport:'Транспорт',mobile:'Мобільний / інтернет',subs:'Підписки',clothes:'Одяг',hygiene:'Гігієна',fun:'Розваги',edu:'Освіта',other:'Інше'};
+const TYPES={fast:"Швидке (з'їв одразу)",stock:'Запас (до наступної покупки)',none:'Не їжа'};
+
+/* ===================== Дані ===================== */
+function load(k,def){try{const v=JSON.parse(localStorage.getItem(k));return v?Object.assign({},def,v):def}catch(e){return def}}
+let S=load('chekapp.settings',{provider:'gemini',claudeKey:'',claudeModel:'claude-sonnet-5-5',geminiKey:'',geminiModel:'gemini-2.5-flash',budget:2800,stockMaxDays:14,clientId:''});
+let D=load('chekapp.data',{receipts:[],expenses:[],recur:[],dict:{},deleted:{}});
+let memData=null;
+function persist(){try{localStorage.setItem('chekapp.data',JSON.stringify(D))}catch(e){}}
+function persistS(){try{localStorage.setItem('chekapp.settings',JSON.stringify(S))}catch(e){}}
+
+/* ===================== Обчислення ===================== */
+function allItems(){const out=[];for(const r of D.receipts)for(const it of r.items||[])out.push({...it,date:r.date,store:r.store||'',rid:r.id});return out}
+function receiptsIn(m){return D.receipts.filter(r=>monthOf(r.date)===m)}
+function itemsIn(m){return allItems().filter(i=>monthOf(i.date)===m)}
+
+/* Калорії: швидкі — у день покупки; запас — розтягується до наступної покупки того ж товару (з обмеженням) */
+function calorieMap(){
+  const map={};const add=(d,k)=>{map[d]=(map[d]||0)+k};
+  const today=todayStr();const cap=Math.max(2,Number(S.stockMaxDays)||14);
+  const food=allItems().filter(i=>i.type!=='none'&&i.kcal>0);
+  const stock={};
+  for(const i of food){
+    if(i.type==='fast'){add(i.date,i.kcal)}
+    else{const k=(i.group||i.name||'').toLowerCase();(stock[k]=stock[k]||[]).push(i)}
+  }
+  for(const arr of Object.values(stock)){
+    arr.sort((a,b)=>a.date<b.date?-1:1);
+    const gaps=[];for(let j=0;j<arr.length-1;j++){const g=dayDiff(arr[j].date,arr[j+1].date);if(g>0)gaps.push(Math.min(g,cap))}
+    for(let j=0;j<arr.length;j++){
+      const it=arr[j],nxt=arr[j+1];
+      let span;
+      if(nxt){span=Math.min(cap,Math.max(1,dayDiff(it.date,nxt.date)))}
+      else{span=Math.min(cap,median(gaps)||7)}
+      const per=it.kcal/span;
+      for(let d=0;d<span;d++){const day=addDays(it.date,d);if(day>today)break;add(day,per)}
+    }
+  }
+  return map;
+}
+function monthStats(m){
+  const rs=receiptsIn(m),its=itemsIn(m);
+  const spent=rs.reduce((s,r)=>s+(Number(r.total)||0),0);
+  const other=D.expenses.filter(e=>monthOf(e.date)===m).reduce((s,e)=>s+Number(e.amount||0),0);
+  const disc=its.reduce((s,i)=>s+(Number(i.discount)||0),0);
+  const pant=its.reduce((s,i)=>s+(Number(i.pant)||0),0);
+  const cm=calorieMap();const today=todayStr();
+  const nd=m===monthOf(today)?Number(today.slice(8)):daysIn(m);
+  let kc=0;for(let d=1;d<=nd;d++){kc+=cm[m+'-'+p2(d)]||0}
+  const buyDays=new Set(rs.map(r=>r.date));
+  let noBuy=0;for(let d=1;d<=nd;d++){if(!buyDays.has(m+'-'+p2(d)))noBuy++}
+  const dim=daysIn(m);
+  const proj=m===monthOf(today)&&nd>0?spent/nd*dim:spent;
+  return {rs,its,spent,other,disc,pant,kcal:kc,kcalDay:nd?kc/nd:0,nd,noBuy,proj,dim};
+}
+function groupBy(arr,f,v){const o={};for(const x of arr){const k=f(x);o[k]=(o[k]||0)+v(x)}return o}
+function priceCompare(){
+  const g={};
+  allItems().filter(i=>i.type!=='none'&&i.grams>0&&i.price>0).forEach(i=>{const k=(i.group||i.name||'').toLowerCase();(g[k]=g[k]||[]).push(i)});
+  const out=[];
+  for(const [k,arr] of Object.entries(g)){
+    if(arr.length<2)continue;
+    const ppk=i=>i.price/i.grams*1000;
+    const best=arr.reduce((a,b)=>ppk(a)<=ppk(b)?a:b);
+    const paid=arr.reduce((s,i)=>s+i.price,0),gr=arr.reduce((s,i)=>s+i.grams,0);
+    const save=paid-gr*ppk(best)/1000;
+    out.push({k,name:arr[0].name,best,bestP:ppk(best),avg:paid/gr*1000,save,n:arr.length});
+  }
+  return out.filter(x=>x.save>3).sort((a,b)=>b.save-a.save);
+}
+
+/* ===================== AI ===================== */
+const SYS=`You read Norwegian grocery receipts and product photos (stores: Spar, Coop Extra, Rema 1000, Kiwi, etc.).
+Return ONLY one JSON object, no markdown:
+{"store":"Spar|Extra|...|null","date":"YYYY-MM-DD or null","total":number,"items":[{"raw":"exact text from receipt","name":"short Ukrainian name","group":"generic lowercase key to compare the same product across stores, in Norwegian, e.g. kyllingfilet, melk, banan, druer","cat":"meat|dairy|produce|bakery|grain|snack|drink|ready|other_food|household|other","qty":number,"grams":number|null,"price":number,"discount":number,"pant":number,"type":"fast|stock|none","kcal":number}]}
+Rules:
+- Numbers use dot decimals, currency NOK. "price" = final line price AFTER discount, WITHOUT pant.
+- Lines "PANT" are deposit: attach to the preceding item as "pant", do not output as separate item. Lines like "Rabatt"/"Medlemspris" reduce the preceding item: put positive saved amount in "discount".
+- "grams" = TOTAL weight or volume of the whole line in g/ml (qty x size; for loose produce use the weighed amount). null if unknown.
+- "kcal" = estimated TOTAL kcal of the whole line (all qty). 0 for non-food.
+- type: "fast" = eaten within a day or two (soda, bun, candy bar, ready snack); "stock" = other food that lasts (grapes, meat, bread, dairy, pasta); "none" = non-food.
+- If a product photo has no price, use price 0. Never invent items that are not visible.`;
+
+async function callAI({system,user,images=[],json=false}){
+  if(S.provider==='claude'){
+    if(!S.claudeKey)throw new Error('Додай ключ Claude у налаштуваннях');
+    const content=[...images.map(b=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:b}})),{type:'text',text:user}];
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:S.claudeModel,max_tokens:4096,system,messages:[{role:'user',content}]})});
+    const j=await r.json();if(!r.ok)throw new Error(j.error?.message||('Claude '+r.status));
+    return j.content.map(c=>c.text||'').join('');
+  }else{
+    if(!S.geminiKey)throw new Error('Додай ключ Gemini у налаштуваннях');
+    const parts=[...images.map(b=>({inlineData:{mimeType:'image/jpeg',data:b}})),{text:user}];
+    const body={systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts}],generationConfig:{temperature:0}};
+    if(json)body.generationConfig.responseMimeType='application/json';
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.geminiModel)+':generateContent?key='+encodeURIComponent(S.geminiKey),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json();if(!r.ok)throw new Error(j.error?.message||('Gemini '+r.status));
+    return (j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+  }
+}
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<0)throw new Error('Модель не повернула JSON');return JSON.parse(t.slice(a,b+1))}
+function fileToB64(f){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{const m=1800;let w=img.width,h=img.height;const k=Math.min(1,m/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};img.onerror=()=>rej(new Error('Не вдалося відкрити фото'));img.src=u})}
+
+function normItem(it){
+  const type=['fast','stock','none'].includes(it.type)?it.type:'stock';
+  const o={raw:String(it.raw||it.name||''),name:String(it.name||it.raw||''),group:String(it.group||it.name||'').toLowerCase(),cat:CATS[it.cat]?it.cat:'other_food',qty:Number(it.qty)||1,grams:it.grams>0?Number(it.grams):0,price:Number(it.price)||0,discount:Number(it.discount)||0,pant:Number(it.pant)||0,type,kcal:Number(it.kcal)||0};
+  const d=D.dict[o.raw.toLowerCase()];
+  if(d){o.name=d.name;o.group=d.group;o.cat=d.cat;o.type=d.type;
+    if(d.type==='none')o.kcal=0;else if(d.kcalG&&o.grams)o.kcal=Math.round(d.kcalG*o.grams);else if(d.kcalU)o.kcal=Math.round(d.kcalU*o.qty)}
+  if(o.type==='none')o.kcal=0;
+  return o;
+}
+
+/* ===================== Стан інтерфейсу ===================== */
+let view='home',month=monthOf(todayStr()),draft=null,editId=null,mode='receipt',busy=false,aiText='',detailId=null,msg='';
+
+function setView(v){view=v;msg='';render();window.scrollTo(0,0)}
+function renderNav(){
+  const t=[['home','🏠','Огляд'],['add','➕','Додати'],['stats','📊','Статистика'],['save','💡','Економія'],['set','⚙️','Налашт.']];
+  $('#nav').innerHTML=t.map(([k,i,l])=>`<button class="${view===k||(k==='add'&&view==='edit')?'on':''}" onclick="setView('${k}')"><span>${i}</span>${l}</button>`).join('');
+}
+function render(){
+  renderNav();
+  const m=$('#main');
+  const f={home:vHome,add:vAdd,edit:vEdit,stats:vStats,save:vSave,set:vSet,receipt:vReceipt}[view];
+  m.innerHTML=f();
+  if(view==='edit')chk();
+}
+function monthNav(){return `<div class="row sp" style="margin-bottom:10px"><button class="sm" onclick="month=shiftMonth(month,-1);render()">‹</button><b>${monthName(month)}</b><button class="sm" onclick="month=shiftMonth(month,1);render()">›</button></div>`}
+function barRow(label,val,max,right,cls=''){return `<div style="margin:8px 0"><div class="row sp"><span>${esc(label)}</span><span class="mut">${right}</span></div><div class="bar ${cls}"><i style="width:${max>0?Math.min(100,val/max*100):0}%"></i></div></div>`}
+
+/* ===================== Огляд ===================== */
+function vHome(){
+  const s=monthStats(month);const b=Number(S.budget)||0;
+  const over=b&&s.spent>b;
+  const projOver=b&&s.proj>b;
+  const rs=[...s.rs].sort((a,c)=>a.date<c.date?1:-1);
+  return `<div class="row sp"><h1>Огляд</h1>${S.clientId?`<button class="sm" ${busy?'disabled':''} onclick="syncDrive()">☁️ Синхр.</button>`:''}</div>${msg?`<div class="warn">${esc(msg)}</div>`:''}${monthNav()}
+  <div class="card"><div class="mut">Витрачено на продукти</div><div class="big">${kr(s.spent)}</div>
+  ${b?`<div class="bar ${over?'over':''}" style="margin:8px 0 6px"><i style="width:${Math.min(100,s.spent/b*100)}%"></i></div><div class="row sp mut"><span>Бюджет ${kr(b)}</span><span>${over?'перевищено на '+kr(s.spent-b):'залишок '+kr(b-s.spent)}</span></div>`:''}
+  ${month===monthOf(todayStr())&&s.spent>0?`<div class="${projOver?'warn':'mut'}" style="margin-top:8px">За поточним темпом до кінця місяця: ≈ ${kr(s.proj)}${projOver?' — вище бюджету':''}</div>`:''}</div>
+  <div class="grid" style="margin-bottom:12px">
+   <div class="kpi"><span class="mut">Калорії з покупок, ~/день</span><b>${s.kcal>0?'≈ '+fmt(s.kcalDay):'—'}</b><span class="mut">оцінка, не точний облік</span></div>
+   <div class="kpi"><span class="mut">Інші витрати</span><b>${kr(s.other)}</b><span class="mut">житло, зв'язок тощо</span></div>
+   <div class="kpi"><span class="mut">Заощаджено на знижках</span><b>${kr(s.disc)}</b></div>
+   <div class="kpi"><span class="mut">Днів без покупок</span><b>${s.noBuy} з ${s.nd}</b></div>
+  </div>
+  <div class="card"><h2>Чеки місяця</h2>${rs.length?rs.map(r=>`<div class="li" onclick="detailId='${r.id}';setView('receipt')" style="cursor:pointer"><div><b>${esc(r.store||'Магазин')}</b><div class="mut">${r.date} · ${(r.items||[]).length} поз.</div></div><b>${kr(r.total)}</b></div>`).join(''):'<div class="mut">Чеків ще нема. Натисни «Додати» і сфотографуй чек.</div>'}</div>
+  ${D.expenses.filter(e=>monthOf(e.date)===month).length?`<div class="card"><h2>Інші витрати</h2>${D.expenses.filter(e=>monthOf(e.date)===month).sort((a,c)=>a.date<c.date?1:-1).map(e=>`<div class="li"><div>${esc(XCATS[e.cat]||e.cat)}<div class="mut">${e.date} ${esc(e.note||'')}</div></div><div class="row"><b>${kr(e.amount)}</b><button class="sm d" onclick="delExpense('${e.id}')">✕</button></div></div>`).join('')}</div>`:''}`;
+}
+
+/* ===================== Додати ===================== */
+function vAdd(){
+  const key=S.provider==='claude'?S.claudeKey:S.geminiKey;
+  return `<h1>Додати</h1>
+  ${key?'':'<div class="warn">Щоб розпізнавати фото, додай ключ AI у «Налашт.». Вручну можна вносити вже зараз.</div>'}
+  ${busy?'<div class="card"><span class="spin"></span> Розпізнаю… це займає 10–30 секунд</div>':''}
+  ${msg?`<div class="warn">${esc(msg)}</div>`:''}
+  <div class="card"><h2>🧾 Фото чека</h2><div class="mut" style="margin-bottom:8px">Довгий чек можна зняти частинами: обери кілька фото з галереї.</div>
+   <div class="row wrap"><button class="p" ${busy?'disabled':''} onclick="pick('receipt',true)">Камера</button><button ${busy?'disabled':''} onclick="pick('receipt',false)">З галереї</button></div></div>
+  <div class="card"><h2>🍇 Фото продукту</h2><div class="mut" style="margin-bottom:8px">Упаковка або цінник. Якщо ціни не видно, впишеш її сам.</div>
+   <div class="row wrap"><button class="p" ${busy?'disabled':''} onclick="pick('product',true)">Камера</button><button ${busy?'disabled':''} onclick="pick('product',false)">З галереї</button></div></div>
+  <div class="card"><h2>✍️ Чек вручну</h2><button onclick="newDraft()">Створити порожній чек</button></div>
+  <div class="card"><h2>🏠 Інша витрата</h2>
+   <div class="grid"><div><label>Дата</label><input type="date" id="xd" value="${todayStr()}"></div><div><label>Сума, kr</label><input type="number" id="xa" inputmode="decimal"></div></div>
+   <label>Категорія</label><select id="xc">${Object.entries(XCATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+   <label>Примітка</label><input id="xn" placeholder="напр. оренда">
+   <label class="row" style="margin-top:10px"><input type="checkbox" id="xr" style="width:auto"> повторювати щомісяця</label>
+   <div style="margin-top:10px"><button class="p" onclick="addExpense()">Зберегти</button></div></div>`;
+}
+function pick(m,cam){mode=m;(cam?$('#fcam'):$('#fgal')).click()}
+async function onFiles(files){
+  files=[...files];if(!files.length)return;
+  busy=true;msg='';render();
+  try{
+    const imgs=[];for(const f of files)imgs.push(await fileToB64(f));
+    const user=mode==='receipt'?'Read this receipt (images are parts of one receipt, in order). Today is '+todayStr()+'.':'Identify the food products visible in this photo (packaging or shelf label). Date: '+todayStr()+'. Use the price only if visible.';
+    const t=await callAI({system:SYS,user,images:imgs,json:true});
+    const j=parseJSON(t);
+    draft={store:j.store&&j.store!=='null'?j.store:'',date:/^\d{4}-\d{2}-\d{2}$/.test(j.date||'')?j.date:todayStr(),total:Number(j.total)||0,items:(j.items||[]).map(normItem)};
+    if(mode==='product'&&!draft.total)draft.total=draft.items.reduce((s,i)=>s+i.price,0);
+    editId=null;busy=false;view='edit';render();window.scrollTo(0,0);
+  }catch(e){busy=false;msg='Помилка: '+e.message;render()}
+}
+function newDraft(){draft={store:'',date:todayStr(),total:0,items:[]};editId=null;setView('edit')}
+function addExpense(){
+  const a=Number($('#xa').value);if(!a){return}
+  const e={id:uid(),date:$('#xd').value||todayStr(),cat:$('#xc').value,amount:a,note:$('#xn').value,mod:Date.now()};
+  D.expenses.push(e);
+  if($('#xr').checked)D.recur.push({id:uid(),cat:e.cat,amount:a,note:e.note,from:monthOf(e.date)});
+  persist();setView('home');
+}
+function delExpense(id){D.expenses=D.expenses.filter(e=>e.id!==id);D.deleted[id]=Date.now();persist();render()}
+function ensureRecurring(){
+  const m=monthOf(todayStr());
+  for(const t of D.recur){if(t.from>m)continue;const id='r-'+t.id+'-'+m;if(D.deleted[id]||D.expenses.some(e=>e.id===id))continue;D.expenses.push({id,date:m+'-01',cat:t.cat,amount:t.amount,note:(t.note||'')+' (щомісяця)',mod:Date.now()})}
+  persist();
+}
+
+/* ===================== Редактор чека ===================== */
+function vEdit(){
+  if(!draft)return vAdd();
+  const sum=draft.items.reduce((s,i)=>s+Number(i.price||0),0);
+  const diff=Math.abs(sum-Number(draft.total||0));
+  return `<h1>${editId?'Редагування чека':'Перевір розпізнане'}</h1>
+  <div class="card"><div class="grid"><div><label>Магазин</label><input value="${esc(draft.store)}" oninput="draft.store=this.value"></div><div><label>Дата</label><input type="date" value="${draft.date}" oninput="draft.date=this.value"></div></div>
+  <label>Сума чека, kr</label><input type="number" inputmode="decimal" value="${draft.total}" oninput="draft.total=Number(this.value);chk()">
+  <div id="chk"></div></div>
+  ${draft.items.map((it,i)=>`<div class="item"><div class="row sp"><b style="font-size:13px" class="mut">${esc(it.raw)}</b><button class="sm d" onclick="draft.items.splice(${i},1);render()">✕</button></div>
+   <label>Назва</label><input value="${esc(it.name)}" oninput="draft.items[${i}].name=this.value">
+   <div class="g"><div><label>Ціна, kr</label><input type="number" inputmode="decimal" value="${it.price}" oninput="draft.items[${i}].price=Number(this.value);chk()"></div>
+   <div><label>К-сть</label><input type="number" inputmode="decimal" value="${it.qty}" oninput="draft.items[${i}].qty=Number(this.value)"></div>
+   <div><label>Вага/об'єм, г/мл</label><input type="number" inputmode="decimal" value="${it.grams||''}" oninput="draft.items[${i}].grams=Number(this.value)"></div></div>
+   <div class="g"><div><label>Ккал (всього)</label><input type="number" inputmode="decimal" value="${it.kcal}" oninput="draft.items[${i}].kcal=Number(this.value)"></div>
+   <div><label>Знижка</label><input type="number" inputmode="decimal" value="${it.discount||''}" oninput="draft.items[${i}].discount=Number(this.value)"></div>
+   <div><label>Пфанд</label><input type="number" inputmode="decimal" value="${it.pant||''}" oninput="draft.items[${i}].pant=Number(this.value)"></div></div>
+   <div class="grid"><div><label>Категорія</label><select onchange="draft.items[${i}].cat=this.value">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${it.cat===k?'selected':''}>${v}</option>`).join('')}</select></div>
+   <div><label>Тип</label><select onchange="draft.items[${i}].type=this.value;if(this.value==='none')draft.items[${i}].kcal=0;render()">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${it.type===k?'selected':''}>${v}</option>`).join('')}</select></div></div>
+   <label>Ключ порівняння (однакові товари з різних магазинів)</label><input value="${esc(it.group)}" oninput="draft.items[${i}].group=this.value.toLowerCase()"></div>`).join('')}
+  <div class="row wrap" style="margin-bottom:10px"><button onclick="draft.items.push(normItem({raw:'',name:'',price:0,qty:1,type:'stock'}));render()">+ Позиція</button></div>
+  <div class="row"><button class="p" onclick="saveDraft()">Зберегти чек</button><button onclick="draft=null;setView('add')">Скасувати</button></div>`;
+}
+function chk(){
+  const el=$('#chk');if(!el||!draft)return;
+  const sum=draft.items.reduce((s,i)=>s+Number(i.price||0),0);const diff=sum-Number(draft.total||0);
+  el.innerHTML=Math.abs(diff)>1?`<div class="warn">Сума позицій ${fmt(sum,2)} kr, сума чека ${fmt(draft.total,2)} kr (різниця ${fmt(diff,2)}). Перевір ціни — можливо, щось не розпізнано.</div>`:`<div class="mut" style="margin-top:6px">Суми збігаються ✓</div>`;
+}
+function saveDraft(){
+  if(!draft)return;
+  draft.items=draft.items.filter(i=>i.name||i.price);
+  if(!draft.total)draft.total=draft.items.reduce((s,i)=>s+i.price,0);
+  for(const i of draft.items){
+    if(i.raw){D.dict[i.raw.toLowerCase()]={name:i.name,group:i.group,cat:i.cat,type:i.type,kcalG:i.grams>0&&i.kcal>0?i.kcal/i.grams:0,kcalU:i.qty>0&&i.kcal>0?i.kcal/i.qty:0}}
+  }
+  if(editId){const r=D.receipts.find(x=>x.id===editId);Object.assign(r,{store:draft.store,date:draft.date,total:draft.total,items:draft.items,mod:Date.now()})}
+  else D.receipts.push({id:uid(),store:draft.store,date:draft.date,total:draft.total,items:draft.items,mod:Date.now()});
+  month=monthOf(draft.date);draft=null;editId=null;persist();setView('home');
+}
+function vReceipt(){
+  const r=D.receipts.find(x=>x.id===detailId);if(!r)return vHome();
+  return `<h1>${esc(r.store||'Чек')} · ${r.date}</h1><div class="card"><div class="row sp"><span class="mut">Разом</span><b>${kr(r.total)}</b></div>
+  ${r.items.map(i=>`<div class="li"><div>${esc(i.name)}<div class="mut">${i.qty>1?i.qty+' шт · ':''}${i.grams?fmt(i.grams)+' г/мл · ':''}${i.type==='none'?'не їжа':(i.kcal?'≈ '+fmt(i.kcal)+' ккал · ':'')+(i.type==='fast'?'швидке':'запас')}${i.discount?' · −'+fmt(i.discount,2)+' знижка':''}${i.pant?' · пфанд '+fmt(i.pant,2):''}</div></div><b>${fmt(i.price,2)}</b></div>`).join('')}</div>
+  <div class="row"><button class="p" onclick="draft=JSON.parse(JSON.stringify(D.receipts.find(x=>x.id==='${r.id}')));editId='${r.id}';view='edit';render()">Редагувати</button><button class="d" onclick="delReceipt('${r.id}')">Видалити</button><button onclick="setView('home')">Назад</button></div>`;
+}
+function delReceipt(id){if(!confirm('Видалити чек?'))return;D.receipts=D.receipts.filter(r=>r.id!==id);D.deleted[id]=Date.now();persist();setView('home')}
+
+/* ===================== Статистика ===================== */
+function vStats(){
+  const s=monthStats(month);
+  const food=s.its.filter(i=>i.type!=='none');
+  const byCat=groupBy(s.its,i=>i.cat,i=>i.price);const catMax=Math.max(0,...Object.values(byCat));
+  const byStore=groupBy(s.rs,r=>r.store||'—',r=>Number(r.total)||0);
+  const byGroup=groupBy(s.its,i=>i.name,i=>i.price);
+  const top=Object.entries(byGroup).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const freq={};s.its.forEach(i=>{const k=i.name;freq[k]=(freq[k]||0)+1});
+  const topF=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const fast=s.its.filter(i=>i.type==='fast');
+  const fastSum=fast.reduce((a,i)=>a+i.price,0),fastK=fast.reduce((a,i)=>a+i.kcal,0);
+  const fastBy=Object.entries(groupBy(fast,i=>i.name,i=>i.price)).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const hist=[];for(let k=-5;k<=0;k++){const m=shiftMonth(monthOf(todayStr()),k);hist.push([m,monthStats(m).spent])}
+  const hmax=Math.max(1,...hist.map(h=>h[1]));
+  const kcalCat=groupBy(food,i=>i.cat,i=>i.kcal);
+  return `<h1>Статистика</h1>${monthNav()}
+  <div class="card"><h2>Куди йдуть гроші</h2>${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>barRow(CATS[k]||k,v,catMax,kr(v)+' · '+fmt(s.spent?v/s.spent*100:0)+'%')).join('')||'<div class="mut">Нема даних</div>'}</div>
+  <div class="card"><h2>Магазини</h2>${Object.entries(byStore).map(([k,v])=>barRow(k,v,s.spent,kr(v))).join('')||'<div class="mut">Нема даних</div>'}</div>
+  <div class="card"><h2>Найбільше грошей</h2>${top.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><b>${kr(v)}</b></div>`).join('')||'<div class="mut">Нема даних</div>'}</div>
+  <div class="card"><h2>Найчастіше купуєш</h2>${topF.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><b>${v}×</b></div>`).join('')||'<div class="mut">Нема даних</div>'}</div>
+  <div class="card"><h2>Швидкі покупки (напої, солодке, випічка)</h2>
+   <div class="row sp"><span>Витрати</span><b>${kr(fastSum)}</b></div><div class="row sp"><span>Калорії</span><b>≈ ${fmt(fastK)} ккал</b></div>
+   <div class="mut">${fastSum&&s.spent?fmt(fastSum/s.spent*100)+'% продуктових витрат':''}</div>
+   ${fastBy.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><span>${kr(v)}</span></div>`).join('')}</div>
+  <div class="card"><h2>Калорії за категоріями</h2>${Object.entries(kcalCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>barRow(CATS[k]||k,v,Math.max(...Object.values(kcalCat)),'≈ '+fmt(v)+' ккал')).join('')||'<div class="mut">Нема даних</div>'}
+   <div class="mut" style="margin-top:8px">Це калорії купленого, розподілені по днях. Запасні товари («виноград») розтягуються до наступної покупки, але не довше ${S.stockMaxDays} днів. Їжа поза домом і чужі порції не враховані.</div></div>
+  <div class="card"><h2>Останні 6 місяців</h2>${hist.map(([m,v])=>barRow(monthName(m),v,hmax,kr(v))).join('')}</div>`;
+}
+
+/* ===================== Економія ===================== */
+function vSave(){
+  const s=monthStats(month);
+  const cmp=priceCompare().slice(0,6);
+  const fast=s.its.filter(i=>i.type==='fast');const fastSum=fast.reduce((a,i)=>a+i.price,0);
+  const gk={};s.its.filter(i=>i.type!=='none'&&i.kcal>0&&i.price>0).forEach(i=>{const k=i.name;gk[k]=gk[k]||{p:0,k:0};gk[k].p+=i.price;gk[k].k+=i.kcal});
+  const exp=Object.entries(gk).filter(([,v])=>v.k>=300).map(([n,v])=>[n,v.p/v.k*1000]).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const cheap=Object.entries(gk).filter(([,v])=>v.k>=300).map(([n,v])=>[n,v.p/v.k*1000]).sort((a,b)=>a[1]-b[1]).slice(0,5);
+  return `<h1>Економія</h1>${monthNav()}
+  <div class="card"><h2>Той самий товар — дешевше в іншому місці</h2>
+   ${cmp.length?cmp.map(c=>`<div class="li"><div>${esc(c.name)}<div class="mut">платив у середньому ${fmt(c.avg,0)} kr/кг, найдешевше було ${fmt(c.bestP,0)} kr/кг (${esc(c.best.store||'?')}, ${c.best.date}${c.best.discount>0?', була знижка':''})</div></div><b>до ${kr(c.save)}</b></div>`).join(''):'<div class="mut">Потрібно мінімум дві покупки одного товару з відомою вагою. Додай більше чеків — порівняння з\'явиться само.</div>'}</div>
+  <div class="card"><h2>Імпульсні покупки</h2><div class="row sp"><span>Швидкі покупки за місяць</span><b>${kr(fastSum)}</b></div><div class="mut">За рік це ≈ ${kr(fastSum*12)}, якщо темп збережеться.</div></div>
+  <div class="card"><h2>Дорога енергія (kr за 1000 ккал)</h2>${exp.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><b>${fmt(v,0)}</b></div>`).join('')||'<div class="mut">Нема даних</div>'}
+   <h3>Найдешевша енергія</h3>${cheap.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><b>${fmt(v,0)}</b></div>`).join('')}</div>
+  <div class="card"><h2>Знижки й пфанд</h2><div class="row sp"><span>Заощаджено знижками</span><b>${kr(s.disc)}</b></div><div class="row sp"><span>Пфанд у чеках (можна повернути)</span><b>${kr(s.pant)}</b></div></div>
+  <div class="card"><h2>🤖 Аналіз від AI</h2><div class="mut" style="margin-bottom:8px">Надсилає моделі лише зведення за місяць, без фото.</div>
+   <button class="p" ${busy?'disabled':''} onclick="aiAnalyze()">Отримати поради</button>
+   ${busy?'<div style="margin-top:8px"><span class="spin"></span> Думаю…</div>':''}${aiText?`<div class="pre" style="margin-top:10px">${esc(aiText)}</div>`:''}${msg?`<div class="warn">${esc(msg)}</div>`:''}</div>`;
+}
+async function aiAnalyze(){
+  const s=monthStats(month);
+  const sum={month,spent:Math.round(s.spent),budget:S.budget,discountSaved:Math.round(s.disc),avgKcalPerDayEstimate:Math.round(s.kcalDay),
+    byCategory:groupBy(s.its,i=>i.cat,i=>Math.round(i.price)),
+    topItems:Object.entries(groupBy(s.its,i=>i.name,i=>i.price)).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([n,v])=>[n,Math.round(v)]),
+    fastSpend:Math.round(s.its.filter(i=>i.type==='fast').reduce((a,i)=>a+i.price,0)),
+    priceGaps:priceCompare().slice(0,5).map(c=>({item:c.name,avgPerKg:Math.round(c.avg),bestPerKg:Math.round(c.bestP),store:c.best.store}))};
+  busy=true;msg='';aiText='';render();
+  try{aiText=await callAI({system:'Ти фінансовий і харчовий порадник. Користувач живе в Норвегії, купує в Spar і Extra, хоче заощадити й схуднути без шкоди здоров\'ю. Відповідай українською, чесно й конкретно, без води. Спирайся лише на надані дані, скажи прямо, якщо їх замало. Калорії — оцінка з чеків, не точний облік. 5–7 пунктів із конкретними діями та сумами в kr.',user:'Ось зведення за місяць:\n'+JSON.stringify(sum)})}
+  catch(e){msg='Помилка: '+e.message}
+  busy=false;render();
+}
+
+/* ===================== Налаштування ===================== */
+function vSet(){
+  return `<h1>Налаштування</h1>
+  <div class="card"><h2>AI для розпізнавання</h2>
+   <label>Провайдер</label><select onchange="S.provider=this.value;persistS();render()"><option value="gemini" ${S.provider==='gemini'?'selected':''}>Gemini</option><option value="claude" ${S.provider==='claude'?'selected':''}>Claude</option></select>
+   ${S.provider==='gemini'?`<label>Ключ Gemini API</label><input type="password" value="${esc(S.geminiKey)}" oninput="S.geminiKey=this.value.trim();persistS()"><label>Модель</label><input value="${esc(S.geminiModel)}" oninput="S.geminiModel=this.value.trim();persistS()">`
+   :`<label>Ключ Claude API</label><input type="password" value="${esc(S.claudeKey)}" oninput="S.claudeKey=this.value.trim();persistS()"><label>Модель</label><input value="${esc(S.claudeModel)}" oninput="S.claudeModel=this.value.trim();persistS()">`}
+   <div class="mut" style="margin-top:8px">Ключ зберігається лише в цьому браузері й не синхронізується з Drive. Фото чека йдуть напряму до обраного провайдера.</div></div>
+  <div class="card"><h2>Бюджет і калорії</h2>
+   <label>Бюджет на продукти, kr/місяць</label><input type="number" value="${S.budget}" oninput="S.budget=Number(this.value);persistS()">
+   <label>Максимум днів, на які розтягується запас</label><input type="number" value="${S.stockMaxDays}" oninput="S.stockMaxDays=Number(this.value);persistS()">
+   <div class="mut" style="margin-top:6px">Якщо виноград куплено, а наступна покупка через 30 днів, калорії розподіляться лише на цей максимум.</div></div>
+  <div class="card"><h2>Google Drive</h2>
+   <label>OAuth Client ID (Web application)</label><input value="${esc(S.clientId)}" oninput="S.clientId=this.value.trim();persistS()" placeholder="xxxx.apps.googleusercontent.com">
+   <div class="mut" style="margin:6px 0">Дані лежать у прихованій папці застосунку на твоєму Drive. Потрібен Client ID з дозволеним origin (твоя сторінка GitHub Pages). Працює лише зі сторінки за https, не з файлу.</div>
+   <button class="p" ${busy?'disabled':''} onclick="syncDrive()">Синхронізувати</button>
+   ${msg?`<div class="warn">${esc(msg)}</div>`:''}</div>
+  <div class="card"><h2>Резервна копія</h2><div class="row wrap">
+   <button onclick="exportJSON()">Зберегти JSON</button><button onclick="$('#fimp').click()">Завантажити JSON</button><button onclick="exportCSV()">CSV позицій</button></div></div>
+  <div class="card"><h2>Небезпечна зона</h2><button class="d" onclick="if(confirm('Стерти всі дані на цьому пристрої?')){D={receipts:[],expenses:[],recur:[],dict:{},deleted:{}};persist();setView('home')}">Стерти всі дані</button></div>`;
+}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+function exportJSON(){download('chekapp-'+todayStr()+'.json',JSON.stringify(D),'application/json')}
+function exportCSV(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['date','store','name','group','cat','type','qty','grams','price','discount','pant','kcal'].join(',')];
+  allItems().forEach(i=>rows.push([i.date,i.store,i.name,i.group,i.cat,i.type,i.qty,i.grams,i.price,i.discount,i.pant,i.kcal].map(q).join(',')));
+  download('chekapp-items-'+todayStr()+'.csv',rows.join('\n'),'text/csv');
+}
+function mergeData(a,b){
+  const out={receipts:[],expenses:[],recur:[],dict:{...(b.dict||{}),...(a.dict||{})},deleted:{...(b.deleted||{}),...(a.deleted||{})}};
+  for(const k of ['receipts','expenses','recur']){
+    const map=new Map();
+    [...(b[k]||[]),...(a[k]||[])].forEach(x=>{const p=map.get(x.id);if(!p||(x.mod||0)>=(p.mod||0))map.set(x.id,x)});
+    out[k]=[...map.values()].filter(x=>!out.deleted[x.id]);
+  }
+  return out;
+}
+
+/* ===================== Google Drive (appDataFolder) ===================== */
+let gToken=null;
+function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej(new Error('Не вдалося завантажити Google Sign-In'));document.head.appendChild(s)})}
+function getToken(){return new Promise(async(res,rej)=>{
+  try{await loadGIS();
+    const tc=google.accounts.oauth2.initTokenClient({client_id:S.clientId,scope:'https://www.googleapis.com/auth/drive.appdata',callback:r=>{if(r.error)return rej(new Error(r.error));gToken=r.access_token;res(gToken)},error_callback:e=>rej(new Error(e.type||'Авторизацію скасовано'))});
+    tc.requestAccessToken({prompt:gToken?'':'consent'});
+  }catch(e){rej(e)}})}
+async function dfetch(url,opt={}){
+  if(!gToken)await getToken();
+  let r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+gToken}});
+  if(r.status===401){await getToken();r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+gToken}})}
+  if(!r.ok)throw new Error('Drive '+r.status);
+  return r;
+}
+async function syncDrive(){
+  if(!S.clientId){msg='Вкажи Google Client ID';render();return}
+  busy=true;msg='';render();
+  try{
+    const NAME='chekapp-data.json';
+    const q=encodeURIComponent("name='"+NAME+"'");
+    const list=await (await dfetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q='+q+'&fields=files(id)')).json();
+    let id=list.files&&list.files[0]&&list.files[0].id;
+    if(id){const remote=await (await dfetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media')).json();D=mergeData(D,remote)}
+    persist();
+    const body=JSON.stringify(D);
+    if(id){await dfetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body})}
+    else{
+      const bd='b'+uid();
+      const mp='--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify({name:NAME,parents:['appDataFolder']})+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--';
+      await dfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp});
+    }
+    msg='Синхронізовано '+new Date().toLocaleTimeString('uk-UA');
+  }catch(e){msg='Помилка Drive: '+e.message}
+  busy=false;render();
+}
+
+/* ===================== Старт ===================== */
+$('#fcam').onchange=e=>{onFiles(e.target.files);e.target.value=''};
+$('#fgal').onchange=e=>{onFiles(e.target.files);e.target.value=''};
+$('#fimp').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());D=mergeData(D,j);persist();msg='Імпортовано';render()}catch(err){msg='Некоректний JSON';render()}
+};
+if(typeof document!=='undefined'){ensureRecurring();render();if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
