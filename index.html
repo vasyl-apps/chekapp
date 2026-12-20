@@ -10,9 +10,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAQMAAABoEv5EAAAABlBMVEX///8felWMaQM0AAAAoklEQVR42u2XMQ7CMAxFbVOp3cjATkdOgXIwJLL1WHAT4ARkQwjB70ATKmAnwPeSWE9OojwPiULehwkBAQFBkeCsQ7S8krKBAgAQijhVlSbQ+zinKBqkQRr8ZrXx0wbp429AJaGR4FSeH14mfqayMPG5O4bQ/XKyXdUh5TZes5VHQa7o4rqOt+kh5bnhfBOcqrOXiuMVuws2p7wn/7UEBD8PepbmYrTwaQTMAAAAAElFTkSuQmCC">
 <style>
-:root{--bg:#f6f5f1;--card:#fff;--ink:#1d2320;--mut:#6b736e;--line:#e4e2da;--acc:#1f7a55;--acc2:#e8f3ee;--warn:#b4531a;--warnbg:#fbeee3;--bad:#b3261e;--bar:#cfe6da}
-@media(prefers-color-scheme:dark){:root{--bg:#141716;--card:#1d2220;--ink:#e9ece9;--mut:#9aa39d;--line:#2d3431;--acc:#4cc38a;--acc2:#1d2f27;--warn:#f0a066;--warnbg:#33261b;--bad:#ff8a80;--bar:#25493a}}
+:root{--g1:rgba(31,122,85,.20);--g2:rgba(48,130,190,.17);--bg:#f6f5f1;--card:#fff;--ink:#1d2320;--mut:#6b736e;--line:#e4e2da;--acc:#1f7a55;--acc2:#e8f3ee;--warn:#b4531a;--warnbg:#fbeee3;--bad:#b3261e;--bar:#cfe6da}
+@media(prefers-color-scheme:dark){:root{--g1:rgba(76,195,138,.24);--g2:rgba(90,150,230,.22);--bg:#141716;--card:#1d2220;--ink:#e9ece9;--mut:#9aa39d;--line:#2d3431;--acc:#4cc38a;--acc2:#1d2f27;--warn:#f0a066;--warnbg:#33261b;--bad:#ff8a80;--bar:#25493a}}
 *{box-sizing:border-box}
+@keyframes breatheA{0%,100%{transform:scale(.72);opacity:.95}50%{transform:scale(1.28);opacity:.25}}
+@keyframes breatheB{0%,100%{transform:scale(.72);opacity:.2}50%{transform:scale(1.28);opacity:.9}}
+body::before,body::after{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;animation:breatheA 10s ease-in-out infinite;will-change:transform,opacity}
+body::before{background:radial-gradient(circle at 50% 38%,var(--g1) 0,transparent 55%)}
+body::after{background:radial-gradient(circle at 50% 38%,var(--g2) 0,transparent 55%);animation-name:breatheB}
+@media(prefers-reduced-motion:reduce){body::before,body::after{animation:none}body::after{opacity:0}}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:84px}
 #main{max-width:720px;margin:0 auto;padding:14px 14px 20px}
 h1{font-size:20px;margin:6px 0 12px}h2{font-size:16px;margin:0 0 8px}h3{font-size:14px;margin:12px 0 6px;color:var(--mut);font-weight:600}
@@ -187,6 +193,9 @@ log_title:['Журнал змін','Change log','Endringslogg'],log_hint:['Ко�
 log_empty:['Змін ще нема.','No changes yet.','Ingen endringer ennå.'],log_add:['Додано','Added','Lagt til'],log_edit:['Змінено','Edited','Endret'],log_delete:['Видалено','Deleted','Slettet'],
 log_undo:['Скасувати','Undo','Angre'],log_confirm:['Скасувати цю зміну?','Undo this change?','Angre denne endringen?'],k_recur:['Щомісячна витрата','Monthly expense','Månedlig utgift'],
 monthly_suffix:['(щомісяця)','(monthly)','(månedlig)'],perkg:['kr/кг','kr/kg','kr/kg'],
+dup_receipt:['Схоже, такий чек уже є: {s} · {d} · {x}. Додати ще раз?','Looks like this receipt already exists: {s} · {d} · {x}. Add it again?','Denne kvitteringen finnes visst allerede: {s} · {d} · {x}. Legge til på nytt?'],
+dup_expense:['Така витрата вже є: {d} · {x}. Додати ще раз?','This expense already exists: {d} · {x}. Add it again?','Denne utgiften finnes allerede: {d} · {x}. Legge til på nytt?'],
+dup_quick:['Схожі записи вже є ({n}): {x}. Зберегти все одно?','Similar entries already exist ({n}): {x}. Save anyway?','Lignende oppføringer finnes allerede ({n}): {x}. Lagre likevel?'],
 pl_title:['Планування покупки','Plan a purchase','Planlegg et kjøp'],
 pl_sub:['Перевір, чи варто купувати, перш ніж витрачати гроші','Check whether it is worth buying before you spend','Sjekk om det er verdt å kjøpe før du bruker pengene'],
 pl_new:['＋ Нова покупка','＋ New purchase','＋ Nytt kjøp'],pl_new_h:['Що плануєш купити','What are you planning to buy','Hva planlegger du å kjøpe'],pl_edit:['Редагування плану','Edit plan','Rediger plan'],
@@ -487,11 +496,18 @@ async function onFiles(files){
   }catch(e){busy=false;msg=t('err',{e:e.message});render()}
 }
 function newDraft(){draft={store:'',date:todayStr(),total:0,items:[]};editId=null;setView('edit')}
+function dupReceipt(d){
+  const tot=Number(d.total)||(d.items||[]).reduce((a,i)=>a+Number(i.price||0),0);
+  if(!(tot>0))return null;
+  return D.receipts.find(r=>r.date===d.date&&Math.abs((Number(r.total)||0)-tot)<0.01&&(!r.store||!d.store||r.store.toLowerCase()===String(d.store).toLowerCase()))||null;
+}
+function dupExpense(e){return D.expenses.find(x=>x.date===e.date&&x.cat===e.cat&&Math.abs(Number(x.amount)-Number(e.amount))<0.01&&(x.note||'')===(e.note||''))||null}
 function addExpense(){
   const a=Number($('#xa').value);if(!a)return;
   const e={id:uid(),date:$('#xd').value||todayStr(),cat:$('#xc').value,amount:a,note:$('#xn').value,mod:Date.now()};
+  if(dupExpense(e)&&!confirm(t('dup_expense',{d:e.date,x:kr(e.amount)})))return;
   D.expenses.push(e);logChange('add','expense',e,null);
-  if($('#xr').checked){const rc={id:uid(),cat:e.cat,amount:a,note:e.note,from:monthOf(e.date),mod:Date.now()};D.recur.push(rc);logChange('add','recur',rc,null)}
+  if($('#xr').checked){const rc={id:uid(),cat:e.cat,amount:a,note:e.note,from:shiftMonth(monthOf(e.date),1),mod:Date.now()};D.recur.push(rc);logChange('add','recur',rc,null)}
   persist();month=monthOf(e.date);setView('home');
 }
 function delExpense(id){const ex0=D.expenses.find(e=>e.id===id);if(ex0)logChange('delete','expense',null,ex0);D.expenses=D.expenses.filter(e=>e.id!==id);D.deleted[id]=Date.now();persist();render()}
@@ -528,13 +544,15 @@ function vQuick(){
 }
 function saveQuick(){
   if(!qdraft||!qdraft.length)return;
+  const dups=qdraft.filter(e=>e.amount>0&&(e.kind==='grocery'?dupReceipt({date:e.date,total:e.amount,items:[],store:''}):dupExpense(e)));
+  if(dups.length&&!confirm(t('dup_quick',{n:dups.length,x:dups.map(e=>kr(e.amount)).join(', ')})))return;
   for(const e of qdraft){
     if(!(e.amount>0))continue;
     if(e.kind==='grocery'){
       const nr={id:uid(),store:'',date:e.date,total:e.amount,mod:Date.now(),items:[{raw:'',name:e.note||'—',group:(e.note||'').toLowerCase(),cat:e.cat,qty:1,grams:0,price:e.amount,discount:0,pant:0,type:e.type,kcal:e.type==='none'?0:e.kcal}]};D.receipts.push(nr);logChange('add','receipt',nr,null);
     }else{
       const ne={id:uid(),date:e.date,cat:e.cat,amount:e.amount,note:e.note,mod:Date.now()};D.expenses.push(ne);logChange('add','expense',ne,null);
-      if(e.recurring){const rc={id:uid(),cat:e.cat,amount:e.amount,note:e.note,from:monthOf(e.date),mod:Date.now()};D.recur.push(rc);logChange('add','recur',rc,null)}
+      if(e.recurring){const rc={id:uid(),cat:e.cat,amount:e.amount,note:e.note,from:shiftMonth(monthOf(e.date),1),mod:Date.now()};D.recur.push(rc);logChange('add','recur',rc,null)}
     }
   }
   month=monthOf(qdraft[0].date);qdraft=null;qtext='';persist();setView('home');
@@ -570,6 +588,7 @@ function chk(){
 }
 async function saveDraft(){
   if(!draft)return;
+  if(!editId){const dr=dupReceipt(draft);if(dr&&!confirm(t('dup_receipt',{s:dr.store||t('store_def'),d:dr.date,x:kr(dr.total)})))return}
   const ph=(draft.photos||[]).slice();for(const p of (draft._pics||[])){const id=uid();try{await pPut(id,p);ph.push(id)}catch(e){}}
   draft.photos=ph;delete draft._pics;
   draft.items=draft.items.filter(i=>i.name||i.price);
