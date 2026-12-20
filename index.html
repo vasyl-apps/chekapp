@@ -61,6 +61,39 @@ html:not(.nofx) nav{background:rgba(var(--cr),.72);-webkit-backdrop-filter:blur(
 #main.enter .bar i{transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) .15s both}
 html.nofx body::before,html.nofx body::after{animation:none}html.nofx body::after{opacity:0}
 @media(prefers-reduced-motion:reduce){html:not(.nofx) .card::after{animation:none}#main.enter>*,#main.enter::before,#main.enter .bar i{animation:none}}
+body{font-family:var(--font,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif)}
+.card,.kpi{border-radius:var(--rad,14px);box-shadow:var(--sh,none)}
+button,.btn{border-radius:var(--radb,12px)}
+input,select,textarea{border-radius:var(--radi,10px)}
+html[data-theme=light]{color-scheme:light;--bg:#f4f6f8;--card:#fff;--ink:#14181d;--mut:#667085;--line:#e3e7ec;--acc:#2563eb;--acc2:#e6eefc;--warn:#b4531a;--warnbg:#fbeee3;--bad:#b3261e;--bar:#d3e0fb;--cr:255,255,255;--g1:rgba(37,99,235,.14);--g2:rgba(14,165,233,.12);--rad:16px;--radb:12px;--radi:10px;--sh:0 1px 2px rgba(16,24,40,.06),0 6px 16px rgba(16,24,40,.05)}
+html[data-theme=dark]{color-scheme:dark;--bg:#0b0d10;--card:#14181d;--ink:#eef1f4;--mut:#8b95a1;--line:#242b33;--acc:#3ddc97;--acc2:#12281f;--warn:#f0a066;--warnbg:#2e2218;--bad:#ff7a70;--bar:#1c3a2d;--cr:20,24,29;--g1:rgba(61,220,151,.20);--g2:rgba(80,140,255,.17);--rad:10px;--radb:10px;--radi:8px}
+html[data-theme=gray]{color-scheme:light;--bg:#d6d6d6;--card:#ececec;--ink:#111;--mut:#555;--line:#9b9b9b;--acc:#222;--acc2:#c4c4c4;--warn:#7a3b00;--warnbg:#e0d2c0;--bad:#8a0000;--bar:#b5b5b5;--cr:236,236,236;--g1:transparent;--g2:transparent;--rad:3px;--radb:3px;--radi:2px;--sh:3px 3px 0 #8d8d8d;--font:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace}
+html[data-theme=gray] .card,html[data-theme=gray] .kpi{border:2px solid #222}
+html[data-theme=gray]:not(.nofx) .card,html[data-theme=gray]:not(.nofx) .kpi{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme=gray]:not(.nofx) .card::after{display:none}
+html[data-theme=gray] button.p{color:#fff}
+html[data-theme=gray] h1,html[data-theme=gray] h2{text-transform:uppercase;letter-spacing:.5px}
+html[data-theme=bamboo]{color-scheme:light;--bg:#efe9d6;--card:#fbf8ec;--ink:#2d3a1f;--mut:#76805f;--line:#d9d2b4;--acc:#5b8a2f;--acc2:#e3ecc9;--warn:#9a5a1c;--warnbg:#f3e2c4;--bad:#a63d2f;--bar:#d4e2b0;--cr:251,248,236;--g1:rgba(110,160,60,.24);--g2:rgba(205,185,95,.22);--rad:24px;--radb:18px;--radi:14px;--sh:0 8px 22px rgba(91,138,47,.10);--font:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+html[data-theme=bamboo] body{background-image:repeating-linear-gradient(90deg,transparent 0 38px,rgba(91,138,47,.09) 38px 41px,transparent 41px 97px,rgba(91,138,47,.06) 97px 99px,transparent 99px 163px),repeating-linear-gradient(0deg,transparent 0 118px,rgba(91,138,47,.10) 118px 120px);background-attachment:fixed}
+html[data-theme=bamboo] h1{font-style:italic;letter-spacing:.3px}
+html[data-theme=red]{color-scheme:dark;--bg:#1a0a0c;--card:#26100f;--ink:#fbeceb;--mut:#c79a97;--line:#4a1f1f;--acc:#ff4d4f;--acc2:#3d1416;--warn:#ffb36b;--warnbg:#3a1f12;--bad:#ff8f8a;--bar:#5a1d1f;--cr:38,16,15;--g1:rgba(255,60,60,.28);--g2:rgba(255,140,60,.20);--rad:20px 6px 20px 6px;--radb:10px 4px 10px 4px;--radi:8px;--sh:0 0 18px rgba(255,60,60,.12);--font:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+html[data-theme=red] h1{text-transform:uppercase;letter-spacing:1px;text-shadow:0 0 14px rgba(255,77,79,.55)}
+html[data-theme=red] .big{text-shadow:0 0 12px rgba(255,77,79,.35)}
+#rep{display:none}
+@media print{
+@page{size:A4;margin:14mm}
+html,body{background:#fff!important;padding:0!important}
+body>*:not(#rep){display:none!important}
+#rep{display:block!important;color:#111;font:11.5px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#rep header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1f7a55;padding-bottom:6px;margin-bottom:10px}
+#rep h1{font-size:20px;margin:0;color:#111}#rep h2{font-size:13px;margin:14px 0 4px;color:#1f7a55;border-bottom:1px solid #ddd;padding-bottom:2px}
+#rep .sub{color:#666;font-size:11px}#rep .r{text-align:right;white-space:nowrap}
+#rep table{width:100%;border-collapse:collapse}#rep td{padding:2.5px 4px;border-bottom:1px solid #eee;vertical-align:middle}
+#rep table.rk td{padding:4px 6px;font-size:12px}
+#rep section{break-inside:avoid-page}
+#rep .rb{height:7px;background:#e6efe9;border-radius:4px;overflow:hidden}#rep .rb i{display:block;height:100%;background:#1f7a55}
+#rep .note{margin-top:14px;color:#666;font-size:10.5px}
+}
 .chip{display:inline-block;padding:3px 9px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid transparent}.c-buy{background:var(--acc2);color:var(--acc)}.c-wait{background:var(--warnbg);color:var(--warn)}.c-skip{background:var(--warnbg);color:var(--bad);border-color:var(--bad)}
 .ph{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}.phw{position:relative;display:inline-block;margin:0 6px 6px 0}.phx{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.65);color:#fff;border-radius:10px;padding:0 6px;font-size:12px;cursor:pointer}
 #ov{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20;display:flex;align-items:center;justify-content:center}#ov img{max-width:100%;max-height:100%}
@@ -93,7 +126,7 @@ function isoWeek(s){const d=toDate(s);d.setDate(d.getDate()-((d.getDay()+6)%7)+3
 /* ===== storage ===== */
 const DEFAULT_CID='380954450431-1crm6i6tbc7c65v4m2a94i61nrt7vjma.apps.googleusercontent.com';
 function load(k,def){try{const v=JSON.parse(localStorage.getItem(k));return v?Object.assign({},def,v):def}catch(e){return def}}
-let S=load('chekapp.settings',{provider:'gemini',claudeKey:'',claudeModel:'claude-sonnet-5-5',geminiKey:'',geminiModel:'gemini-2.5-flash',budget:2800,stockMaxDays:14,freeMonthly:0,fx:1,clientId:'',lang:''});
+let S=load('chekapp.settings',{provider:'gemini',claudeKey:'',claudeModel:'claude-sonnet-5-5',geminiKey:'',geminiModel:'gemini-2.5-flash',budget:2800,stockMaxDays:14,freeMonthly:0,fx:1,theme:'current',clientId:'',lang:''});
 let D=load('chekapp.data',{receipts:[],expenses:[],recur:[],plans:[],dict:{},deleted:{},reports:{},log:[]});
 const CID=()=>S.clientId||DEFAULT_CID;
 const hasKey=()=>!!(S.provider==='claude'?S.claudeKey:S.geminiKey);
@@ -214,6 +247,14 @@ log_empty:['Змін ще нема.','No changes yet.','Ingen endringer ennå.']
 log_undo:['Скасувати','Undo','Angre'],log_confirm:['Скасувати цю зміну?','Undo this change?','Angre denne endringen?'],k_recur:['Щомісячна витрата','Monthly expense','Månedlig utgift'],
 monthly_suffix:['(щомісяця)','(monthly)','(månedlig)'],perkg:['kr/кг','kr/kg','kr/kg'],
 fx_title:['Ефекти','Effects','Effekter'],
+th_title:['Тема','Theme','Tema'],th_current:['Поточна','Current','Nåværende'],th_light:['Світла','Light','Lys'],th_dark:['Темна','Dark','Mørk'],th_gray:['Сіра','Gray','Grå'],th_bamboo:['Бамбук','Bamboo','Bambus'],th_red:['Червоні тони','Red tones','Røde toner'],
+th_note:['«Поточна» слідує за системною світлою чи темною темою. Тема зберігається лише на цьому пристрої.','“Current” follows the system light or dark mode. The theme is stored on this device only.','«Nåværende» følger systemets lyse eller mørke modus. Temaet lagres bare på denne enheten.'],
+log_search:['Пошук: назва, сума, дата…','Search: name, amount, date…','Søk: navn, beløp, dato…'],log_all_t:['Усі дії','All actions','Alle handlinger'],log_all_k:['Усі записи','All records','Alle poster'],
+lk_receipt:['Чек','Receipt','Kvittering'],lk_expense:['Витрата','Expense','Utgift'],lk_recur:['Щомісячна','Monthly','Månedlig'],
+log_none:['Нічого не знайдено.','Nothing found.','Ingenting funnet.'],log_found:['Знайдено: {n}','Found: {n}','Funnet: {n}'],log_more:['Показати ще','Show more','Vis flere'],
+log_old:['архів, без скасування','archived, no undo','arkivert, ingen angre'],
+rep_month:['Звіт за місяць','Monthly report','Månedsrapport'],rep_week:['Звіт за тиждень','Weekly report','Ukerapport'],rep_gen:['Створено {d}','Generated {d}','Opprettet {d}'],
+rep_note:['Калорії — оцінка за чеками, не точний облік; їжа поза домом не враховується. Звіт спирається лише на дані, записані в застосунку.','Calories are an estimate from receipts, not exact tracking; eating out is not counted. The report relies only on data recorded in the app.','Kalorier er et anslag fra kvitteringer, ikke nøyaktig sporing; mat ute er ikke med. Rapporten bygger bare på data registrert i appen.'],
 fx_lbl:['Скляні панелі, біжучий вогник, анімація переходів','Glass panels, running light, transition animation','Glasspaneler, løpende lys, overgangsanimasjon'],
 fx_note:['Вимкни, якщо телефон гріється або гальмує. Фон теж зупиниться.','Turn off if the phone gets warm or lags. The background stops too.','Slå av hvis telefonen blir varm eller henger. Bakgrunnen stopper også.'],
 dup_receipt:['Схоже, такий чек уже є: {s} · {d} · {x}. Додати ще раз?','Looks like this receipt already exists: {s} · {d} · {x}. Add it again?','Denne kvitteringen finnes visst allerede: {s} · {d} · {x}. Legge til på nytt?'],
@@ -420,7 +461,7 @@ function renderNav(){
   $('#nav').innerHTML=tabs.map(([k,i,l])=>`<button class="${view===k||(k==='add'&&(view==='edit'||view==='quick'))||(k==='save'&&view==='plan')?'on':''}" onclick="setView('${k}')"><span>${i}</span>${t(l)}</button>`).join('');
 }
 function render(){
-  document.documentElement.lang=L;renderNav();
+  document.documentElement.lang=L;applyTheme();renderNav();
   const f={home:vHome,add:vAdd,edit:vEdit,quick:vQuick,week:vWeek,stats:vStats,save:vSave,plan:vPlan,set:vSet,receipt:vReceipt}[view];
   $('#main').innerHTML=f();
   fxEnter();
@@ -482,7 +523,7 @@ function vAdd(){
 function logChange(type,kind,after,before){
   D.log=D.log||[];const c=o=>o?JSON.parse(JSON.stringify(o)):null;
   D.log.push({id:uid(),ts:Date.now(),type,kind,iid:(after||before).id,before:c(before),after:c(after)});
-  if(D.log.length>200)D.log=D.log.slice(-200);
+  D.log=compactLog(D.log);
 }
 function undoLog(id){
   const e=(D.log||[]).find(x=>x.id===id);if(!e)return;
@@ -495,14 +536,11 @@ function undoLog(id){
   persist();render();
 }
 function logSummary(e){
+  if(e.sum)return e.sum;
   const o=e.after||e.before;if(!o)return '';
   if(e.kind==='receipt')return (o.store||t('receipt_word'))+' · '+o.date+' · '+kr(o.total)+(e.type==='edit'&&e.before&&e.after?' ('+kr(e.before.total)+' → '+kr(e.after.total)+')':'');
   if(e.kind==='expense')return xl(o.cat)+' · '+o.date+' · '+kr(o.amount)+(o.note?' · '+o.note:'')+(e.type==='edit'&&e.before&&e.after?' ('+kr(e.before.amount)+' → '+kr(e.after.amount)+')':'');
   return t('k_recur')+' · '+xl(o.cat)+' · '+kr(o.amount);
-}
-function logCard(){
-  const ls=[...(D.log||[])].sort((a,b)=>b.ts-a.ts).slice(0,50);
-  return `<div class="card"><h2>${t('log_title')}</h2><div class="mut" style="margin-bottom:6px">${t('log_hint')}</div>${ls.map(e=>`<div class="li"><div><b>${{add:'➕ ',edit:'✏️ ',delete:'🗑 '}[e.type]}${t('log_'+e.type)}</b> <span class="mut">${new Date(e.ts).toLocaleString(LOC[L],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span><div class="mut">${esc(logSummary(e))}</div></div><button class="sm" onclick="undoLog('${e.id}')">↩ ${t('log_undo')}</button></div>`).join('')||`<div class="mut">${t('log_empty')}</div>`}</div>`;
 }
 function pick(m,cam){mode=m;(cam?$('#fcam'):$('#fgal')).click()}
 async function onFiles(files){
@@ -668,7 +706,7 @@ function vWeek(){
   const byCat=Object.entries(groupBy(s.its,i=>i.cat,i=>i.price)).sort((a,b)=>b[1]-a[1]).slice(0,6),cmax=byCat.length?byCat[0][1]:0;
   const top=Object.entries(groupBy(s.its,i=>i.name,i=>i.price)).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const has=s.spent>0||s.other>0;
-  return `<div class="row sp"><h1>${t('wk_title',{n:isoWeek(ws)})}</h1><span class="mut">${shortDate(ws)} – ${shortDate(we)}</span></div>
+  return `<div class="row sp"><h1>${t('wk_title',{n:isoWeek(ws)})}</h1><span class="mut">${shortDate(ws)} – ${shortDate(we)}</span>${pdfBtn('week')}</div>
   <div class="row sp" style="margin-bottom:10px"><button class="sm" onclick="wk=addDays(wk,-7);render()">‹</button><span class="mut">${t('wk_receipts',{n:s.rs.length})}</span><button class="sm" onclick="wk=addDays(wk,7);render()">›</button></div>
   ${msgBox()}
   ${has?`<div class="card" style="border-color:var(--acc)"><div class="mut">${t('total_all')}</div><div class="big">${kr(s.total)}</div><div class="mut">${t('total_sub',{a:kr(s.spent),b:kr(s.other)})}</div></div>${gambleBox(s.gamble,s.gambleN,s.gamble*52)}<div class="card"><div class="mut">${t('wk_spent')}</div><div class="big">${kr(s.spent)}</div>
@@ -700,7 +738,7 @@ function vStats(){
   const nd=`<div class="mut">${t('no_data')}</div>`;
   const ob=groupBy(D.expenses.filter(e=>monthOf(e.date)===month),e=>e.cat,e=>Number(e.amount||0));
   const mix=[[t('groceries_word'),s.spent],...Object.entries(ob).map(([k,v])=>[xl(k),v])].filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
-  return `<h1>${t('st_title')}</h1>${monthNav()}
+  return `<div class="row sp"><h1>${t('st_title')}</h1>${pdfBtn('month')}</div>${monthNav()}
   <div class="card"><h2>${t('mix_title')}</h2><div class="row sp"><span>${t('total_all')}</span><b>${kr(s.total)}</b></div>${mix.map(([k,v])=>barRow(k,v,s.total,kr(v)+' · '+fmt(s.total?v/s.total*100:0)+'%')).join('')||nd}</div>
   <div class="card"><h2>${t('where_money')}</h2>${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>barRow(cl(k),v,catMax,kr(v)+' · '+fmt(s.spent?v/s.spent*100:0)+'%')).join('')||nd}</div>
   <div class="card"><h2>${t('stores')}</h2>${Object.entries(byStore).map(([k,v])=>barRow(k,v,s.spent,kr(v))).join('')||nd}</div>
@@ -755,6 +793,119 @@ async function aiAnalyze(){
   try{aiText=await callAI({system:sysAnalyst(),user:'Monthly summary (NOK):\n'+JSON.stringify(sum)})}catch(e){msg=t('err',{e:e.message})}
   busy=false;render();
 }
+
+/* ===== Change log: months, search, filters ===== */
+let logQ='',logT='all',logK='all',logOpen={},logLim={};
+const LOG_MAX=3000,LOG_FULL=300;
+// Only the newest entries keep the full before/after copy (needed for Undo); older ones shrink to a one-line summary.
+function compactLog(a){
+  const n=a.length-LOG_FULL;
+  for(let i=0;i<n;i++){const e=a[i];if(e.before!==undefined||e.after!==undefined){e.sum=e.sum||logSummary(e);delete e.before;delete e.after;e.old=1}}
+  return a.length>LOG_MAX?a.slice(-LOG_MAX):a;
+}
+function logMatches(e){
+  if(logT!=='all'&&e.type!==logT)return false;
+  if(logK!=='all'&&e.kind!==logK)return false;
+  const q=logQ.trim().toLowerCase();if(!q)return true;
+  const hay=(logSummary(e)+' '+t('log_'+e.type)+' '+t('lk_'+e.kind)+' '+ymd(new Date(e.ts))).toLowerCase();
+  return q.split(/\s+/).every(w=>hay.includes(w));
+}
+function logRow(e){
+  return `<div class="li"><div><b>${{add:'➕ ',edit:'✏️ ',delete:'🗑 '}[e.type]}${t('log_'+e.type)}</b> <span class="mut">${new Date(e.ts).toLocaleString(LOC[L],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${t('lk_'+e.kind)}</span><div class="mut">${esc(logSummary(e))}</div></div>${e.old?`<span class="mut">${t('log_old')}</span>`:`<button class="sm" style="flex:none;white-space:nowrap;align-self:flex-start" onclick="undoLog('${e.id}')">↩ ${t('log_undo')}</button>`}</div>`;
+}
+function logList(){
+  const all=[...(D.log||[])].sort((a,b)=>b.ts-a.ts),hits=all.filter(logMatches);
+  if(!hits.length)return `<div class="mut">${all.length?t('log_none'):t('log_empty')}</div>`;
+  const groups={};hits.forEach(e=>{const m=monthOf(ymd(new Date(e.ts)));(groups[m]=groups[m]||[]).push(e)});
+  const months=Object.keys(groups).sort().reverse(),searching=!!logQ.trim();
+  return `<div class="mut" style="margin:6px 0">${t('log_found',{n:hits.length})}</div>`+months.map((m,i)=>{
+    const es=groups[m],lim=logLim[m]||60,open=searching||(logOpen[m]!==undefined?logOpen[m]:i===0);
+    const c=k=>es.filter(e=>e.type===k).length;
+    return `<details ${open?'open':''} ontoggle="if(!logQ.trim())logOpen['${m}']=this.open" style="border-top:1px solid var(--line);padding:6px 0"><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px"><b>${esc(monthName(m))}</b><span class="mut">➕${c('add')} ✏️${c('edit')} 🗑${c('delete')}</span></summary>${es.slice(0,lim).map(logRow).join('')}${es.length>lim?`<button class="sm" style="margin-top:6px" onclick="logLim['${m}']=${lim+60};refreshLog()">${t('log_more')} (${es.length-lim})</button>`:''}</details>`;
+  }).join('');
+}
+function refreshLog(){const el=$('#loglist');if(el)el.innerHTML=logList()}
+function logCard(){
+  return `<div class="card"><h2>${t('log_title')}</h2><div class="mut" style="margin-bottom:8px">${t('log_hint')}</div>
+  <input type="search" value="${esc(logQ)}" placeholder="${esc(t('log_search'))}" oninput="logQ=this.value;refreshLog()">
+  <div class="grid" style="margin-top:8px"><select onchange="logT=this.value;refreshLog()"><option value="all">${t('log_all_t')}</option>${['add','edit','delete'].map(k=>`<option value="${k}" ${logT===k?'selected':''}>${t('log_'+k)}</option>`).join('')}</select>
+  <select onchange="logK=this.value;refreshLog()"><option value="all">${t('log_all_k')}</option>${['receipt','expense','recur'].map(k=>`<option value="${k}" ${logK===k?'selected':''}>${t('lk_'+k)}</option>`).join('')}</select></div>
+  <div id="loglist" style="margin-top:6px">${logList()}</div></div>`;
+}
+
+/* ===== Themes ===== */
+const THEMES=[['current','th_current',['#f6f5f1','#ffffff','#1f7a55']],['light','th_light',['#f4f6f8','#ffffff','#2563eb']],['dark','th_dark',['#0b0d10','#14181d','#3ddc97']],['gray','th_gray',['#d9d9d9','#ececec','#222222']],['bamboo','th_bamboo',['#efe9d6','#fbf8ec','#5b8a2f']],['red','th_red',['#1a0a0c','#26100f','#ff4d4f']]];
+function applyTheme(){
+  const r=document.documentElement,th=S.theme&&S.theme!=='current'&&THEMES.some(x=>x[0]===S.theme)?S.theme:'';
+  if(th)r.dataset.theme=th;else delete r.dataset.theme;
+  const m=document.querySelector('meta[name=theme-color]');
+  if(m){const c=getComputedStyle(r).getPropertyValue('--bg').trim();if(c)m.content=c}
+}
+function themeCard(){
+  const cur=S.theme||'current';
+  return `<div class="card"><h2>${t('th_title')}</h2><div class="grid">${THEMES.map(([k,l,c])=>`<button onclick="S.theme='${k}';persistS();render()" style="display:flex;align-items:center;gap:8px;text-align:left;${cur===k?'outline:2px solid var(--acc);outline-offset:1px':''}"><span style="display:inline-flex;border-radius:6px;overflow:hidden;border:1px solid #8884;flex:none">${c.map(x=>`<i style="display:block;width:12px;height:26px;background:${x}"></i>`).join('')}</span><span>${t(l)}</span></button>`).join('')}</div><div class="mut" style="margin-top:8px">${t('th_note')}</div></div>`;
+}
+
+/* ===== PDF report (browser print dialog -> Save as PDF) ===== */
+const rbar=(v,max)=>`<div class="rb"><i style="width:${max>0?Math.min(100,v/max*100):0}%"></i></div>`;
+const repBars=(arr,max,f)=>arr.length?`<table>${arr.map(([k,v])=>`<tr><td style="width:34%">${esc(k)}</td><td>${rbar(v,max)}</td><td class="r" style="width:22%">${f(v)}</td></tr>`).join('')}</table>`:'';
+const repList=rows=>rows.length?`<table>${rows.map(([d,x,v])=>`<tr><td style="width:18%">${esc(d)}</td><td>${x}</td><td class="r">${v}</td></tr>`).join('')}</table>`:'';
+const repSec=(title,body)=>body?`<section><h2>${esc(title)}</h2>${body}</section>`:'';
+const repKpi=kp=>`<table class="rk">${kp.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r"><b>${esc(v)}</b></td></tr>`).join('')}</table>`;
+const repHead=(title,sub)=>`<header><div><h1>${esc(title)}</h1><div class="sub">${esc(sub)}</div></div><div class="sub r">${esc(t('rep_gen',{d:new Date().toLocaleDateString(LOC[L],{day:'numeric',month:'long',year:'numeric'})}))}</div></header>`;
+const topOf=(its,n)=>Object.entries(groupBy(its,i=>i.name,i=>i.price)).sort((a,b)=>b[1]-a[1]).slice(0,n);
+function repMonthHTML(m){
+  const s=monthStats(m),b=Number(S.budget)||0;
+  const byCat=Object.entries(groupBy(s.its,i=>i.cat,i=>i.price)).sort((a,c)=>c[1]-a[1]).map(([k,v])=>[cl(k),v]);
+  const byStore=Object.entries(groupBy(s.rs,r=>r.store||'—',r=>Number(r.total)||0)).sort((a,c)=>c[1]-a[1]);
+  const exs=D.expenses.filter(e=>monthOf(e.date)===m).sort((a,c)=>a.date<c.date?-1:1);
+  const ob=groupBy(exs,e=>e.cat,e=>Number(e.amount||0));
+  const mix=[[t('groceries_word'),s.spent],...Object.entries(ob).map(([k,v])=>[xl(k),v])].filter(x=>x[1]>0).sort((a,c)=>c[1]-a[1]);
+  const rs=[...s.rs].sort((a,c)=>a.date<c.date?-1:1);
+  const pl=D.plans.filter(p=>p.status!=='wait'&&monthOf(p.closed||p.date)===m);
+  const kp=[[t('total_all'),kr(s.total)],[t('spent_food'),kr(s.spent)],[t('other_exp'),kr(s.other)]];
+  if(b)kp.push([t('budget',{b:kr(b)}),s.spent>b?t('over',{x:kr(s.spent-b)}):t('left',{x:kr(b-s.spent)})]);
+  kp.push([t('disc_saved'),kr(s.disc)],[t('kcal_day'),s.kcal>0?'≈ '+fmt(s.kcalDay):'—'],[t('nobuy'),t('x_of',{a:s.noBuy,b:s.nd})]);
+  if(s.gamble>0)kp.push([t('c_gamble'),kr(s.gamble)]);
+  return repHead(t('rep_month'),monthName(m))+repKpi(kp)
+   +repSec(t('mix_title'),repBars(mix,mix.length?mix[0][1]:0,kr))
+   +repSec(t('where_money'),repBars(byCat,byCat.length?byCat[0][1]:0,kr))
+   +repSec(t('stores'),repBars(byStore,byStore.length?byStore[0][1]:0,kr))
+   +repSec(t('top_money'),repList(topOf(s.its,10).map(([n,v])=>['',esc(n),kr(v)])))
+   +repSec(t('other_exp'),repList(exs.map(e=>[e.date,esc(xl(e.cat))+(e.note?' · '+esc(e.note):''),kr(e.amount)])))
+   +repSec(t('receipts_month'),repList(rs.map(r=>[r.date,esc(r.store||t('store_def'))+' · '+t('items_n',{n:(r.items||[]).length}),kr(r.total)])))
+   +repSec(t('pl_title'),repList(pl.map(p=>[p.closed||p.date,esc(p.name)+' · '+(p.status==='bought'?t('pl_bought_w'):t('pl_skipped_w')),kr(p.price)])))
+   +`<div class="note">${t('rep_note')}</div>`;
+}
+function repWeekHTML(ws){
+  const s=weekStats(ws),p=weekStats(addDays(ws,-7)),rep=D.reports[ws],wb=(Number(S.budget)||0)*7/30.4;
+  const delta=p.spent>0?(s.spent-p.spent)/p.spent*100:null;
+  const byCat=Object.entries(groupBy(s.its,i=>i.cat,i=>i.price)).sort((a,c)=>c[1]-a[1]).map(([k,v])=>[cl(k),v]);
+  const kp=[[t('total_all'),kr(s.total)],[t('wk_spent'),kr(s.spent)]];
+  if(delta!==null)kp.push([t('vs_prev',{x:''}).replace(/[:\s]+$/,''),(delta>0?'+':'')+fmt(delta)+'%']);
+  if(wb)kp.push([t('wk_budget',{x:''}).replace(/[\s≈]+$/,''),kr(wb)]);
+  kp.push([t('wk_other'),kr(s.other)],[t('wk_fast'),kr(s.fastSum)],[t('disc_saved'),kr(s.disc)],[t('wk_kcal'),s.kcalDay>0?'≈ '+fmt(s.kcalDay):'—']);
+  if(s.gamble>0)kp.push([t('c_gamble'),kr(s.gamble)]);
+  const dm=Math.max(1,...s.byDay);
+  return repHead(t('rep_week')+' '+isoWeek(ws),shortDate(ws)+' – '+shortDate(addDays(ws,6)))+repKpi(kp)
+   +repSec(t('daily'),repBars(s.days.map((d,i)=>[dayName(i)+' '+d.slice(8),s.byDay[i]]),dm,kr))
+   +repSec(t('wk_cat'),repBars(byCat,byCat.length?byCat[0][1]:0,kr))
+   +repSec(t('wk_top'),repList(topOf(s.its,8).map(([n,v])=>['',esc(n),kr(v)])))
+   +repSec(t('wk_other'),repList(s.ex.map(e=>[e.date,esc(xl(e.cat))+(e.note?' · '+esc(e.note):''),kr(e.amount)])))
+   +(rep&&rep.ai?repSec(t('wk_ai'),`<div class="pre">${esc(rep.ai)}</div>`):'')
+   +`<div class="note">${t('rep_note')}</div>`;
+}
+function printReport(kind){
+  let h;
+  try{h=kind==='week'?repWeekHTML(wk):repMonthHTML(month)}catch(e){msg=t('err',{e:e.message});render();return}
+  let box=$('#rep');if(!box){box=document.createElement('div');box.id='rep';document.body.appendChild(box)}
+  box.innerHTML=h;
+  const old=document.title;document.title='chekapp-'+(kind==='week'?wk:month);
+  const done=()=>{document.title=old;window.removeEventListener('afterprint',done)};
+  window.addEventListener('afterprint',done);
+  setTimeout(()=>window.print(),60);
+}
+const pdfBtn=k=>`<button class="sm" onclick="printReport('${k}')">📄 PDF</button>`;
 
 /* ===== Effects ===== */
 let fxKey='';
@@ -966,6 +1117,7 @@ function vSet(){
    <button class="p" ${busy?'disabled':''} onclick="syncDrive()">${t('sync')}</button>${msgBox()}</div>
   <div class="card"><h2>${t('backup')}</h2><div class="row wrap">
    <button onclick="exportJSON()">${t('save_json')}</button><button onclick="$('#fimp').click()">${t('load_json')}</button><button onclick="exportCSV()">${t('csv_items')}</button></div></div>
+  ${themeCard()}
   <div class="card"><h2>${t('fx_title')}</h2><label class="row" style="margin:0"><input type="checkbox" style="width:auto" ${S.fx!==0?'checked':''} onchange="S.fx=this.checked?1:0;persistS();fxKey='';render()"> ${t('fx_lbl')}</label><div class="mut" style="margin-top:6px">${t('fx_note')}</div></div>
   ${logCard()}
   <div class="card"><h2>${t('danger')}</h2><button class="d" onclick="if(confirm(t('wipe_confirm'))){D={receipts:[],expenses:[],recur:[],plans:[],dict:{},deleted:{},reports:{},log:[]};persist(false);setView('home')}">${t('wipe')}</button></div>`;
@@ -991,7 +1143,7 @@ function mergeData(a,b){
     if(!x||!y){out.reports[w]=x||y;continue}
     const n=(x.ts||0)>=(y.ts||0)?{...x}:{...y};n.seen=!!(x.seen||y.seen);if(!n.ai)n.ai=x.ai||y.ai||'';out.reports[w]=n;
   }
-  const lm=new Map();[...(b.log||[]),...(a.log||[])].forEach(x=>lm.set(x.id,x));out.log=[...lm.values()].sort((x,y)=>x.ts-y.ts).slice(-200);
+  const lm=new Map();[...(b.log||[]),...(a.log||[])].forEach(x=>lm.set(x.id,x));out.log=compactLog([...lm.values()].sort((x,y)=>x.ts-y.ts));
   return out;
 }
 
