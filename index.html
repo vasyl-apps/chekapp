@@ -35,6 +35,7 @@ nav button{flex:1;border:0;background:none;padding:8px 1px;font-size:11px;color:
 nav button.on{color:var(--acc);font-weight:700;background:var(--acc2)}nav button span{display:block;font-size:19px}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px}@keyframes s{to{transform:rotate(360deg)}}
 .pre{white-space:pre-wrap}
+.chip{display:inline-block;padding:3px 9px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid transparent}.c-buy{background:var(--acc2);color:var(--acc)}.c-wait{background:var(--warnbg);color:var(--warn)}.c-skip{background:var(--warnbg);color:var(--bad);border-color:var(--bad)}
 .ph{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}.phw{position:relative;display:inline-block;margin:0 6px 6px 0}.phx{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.65);color:#fff;border-radius:10px;padding:0 6px;font-size:12px;cursor:pointer}
 #ov{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20;display:flex;align-items:center;justify-content:center}#ov img{max-width:100%;max-height:100%}
 </style>
@@ -66,8 +67,8 @@ function isoWeek(s){const d=toDate(s);d.setDate(d.getDate()-((d.getDay()+6)%7)+3
 /* ===== storage ===== */
 const DEFAULT_CID='380954450431-1crm6i6tbc7c65v4m2a94i61nrt7vjma.apps.googleusercontent.com';
 function load(k,def){try{const v=JSON.parse(localStorage.getItem(k));return v?Object.assign({},def,v):def}catch(e){return def}}
-let S=load('chekapp.settings',{provider:'gemini',claudeKey:'',claudeModel:'claude-sonnet-5-5',geminiKey:'',geminiModel:'gemini-2.5-flash',budget:2800,stockMaxDays:14,clientId:'',lang:''});
-let D=load('chekapp.data',{receipts:[],expenses:[],recur:[],dict:{},deleted:{},reports:{},log:[]});
+let S=load('chekapp.settings',{provider:'gemini',claudeKey:'',claudeModel:'claude-sonnet-5-5',geminiKey:'',geminiModel:'gemini-2.5-flash',budget:2800,stockMaxDays:14,freeMonthly:0,clientId:'',lang:''});
+let D=load('chekapp.data',{receipts:[],expenses:[],recur:[],plans:[],dict:{},deleted:{},reports:{},log:[]});
 const CID=()=>S.clientId||DEFAULT_CID;
 const hasKey=()=>!!(S.provider==='claude'?S.claudeKey:S.geminiKey);
 let pt=null,gToken=null;
@@ -185,7 +186,60 @@ photos:['Фото','Photos','Bilder'],
 log_title:['Журнал змін','Change log','Endringslogg'],log_hint:['Кожна зміна записується. «Скасувати» повертає саме цей запис до стану до тієї зміни, решта даних лишається як є.','Every change is recorded. “Undo” restores just that record to how it was before that change; everything else stays as is.','Hver endring blir logget. «Angre» setter akkurat den posten tilbake til slik den var før endringen; resten av dataene forblir som de er.'],
 log_empty:['Змін ще нема.','No changes yet.','Ingen endringer ennå.'],log_add:['Додано','Added','Lagt til'],log_edit:['Змінено','Edited','Endret'],log_delete:['Видалено','Deleted','Slettet'],
 log_undo:['Скасувати','Undo','Angre'],log_confirm:['Скасувати цю зміну?','Undo this change?','Angre denne endringen?'],k_recur:['Щомісячна витрата','Monthly expense','Månedlig utgift'],
-monthly_suffix:['(щомісяця)','(monthly)','(månedlig)'],perkg:['kr/кг','kr/kg','kr/kg']
+monthly_suffix:['(щомісяця)','(monthly)','(månedlig)'],perkg:['kr/кг','kr/kg','kr/kg'],
+pl_title:['Планування покупки','Plan a purchase','Planlegg et kjøp'],
+pl_sub:['Перевір, чи варто купувати, перш ніж витрачати гроші','Check whether it is worth buying before you spend','Sjekk om det er verdt å kjøpe før du bruker pengene'],
+pl_new:['＋ Нова покупка','＋ New purchase','＋ Nytt kjøp'],pl_new_h:['Що плануєш купити','What are you planning to buy','Hva planlegger du å kjøpe'],pl_edit:['Редагування плану','Edit plan','Rediger plan'],
+pl_empty:['Планів ще нема. Додай річ, яку хочеш купити, і я чесно оціню, чи воно того варте.','No plans yet. Add something you want to buy and I will honestly assess whether it is worth it.','Ingen planer ennå. Legg til noe du vil kjøpe, så vurderer jeg ærlig om det er verdt det.'],
+pl_what:['Назва речі','What it is','Hva det er'],pl_name_ph:['напр. навушники з шумозаглушенням','e.g. noise-cancelling headphones','f.eks. hodetelefoner med støydemping'],
+pl_monthly:['Платіж щомісяця (підписка, абонемент)','Monthly payment (subscription)','Månedlig betaling (abonnement)'],
+pl_need:['Наскільки це потрібно','How much do you need it','Hvor nødvendig er det'],
+pl_n_want:['Хочу, але можна без цього','I want it, but can live without it','Jeg vil ha det, men kan klare meg uten'],pl_n_need:['Потрібно: без цього не обійтись','I need it: cannot do without','Jeg trenger det: kan ikke klare meg uten'],
+pl_uses:['Скільки разів користуватимусь (для підписки — на місяць)','How many times will I use it (for a subscription: per month)','Hvor mange ganger skal jeg bruke det (abonnement: per måned)'],
+pl_dup:['У мене вже є щось схоже','I already have something similar','Jeg har allerede noe lignende'],pl_why:['Навіщо? Одним реченням','Why? One sentence','Hvorfor? Én setning'],
+pl_check:['Оцінити й додати','Assess and add','Vurder og legg til'],pl_save_edit:['Зберегти й оцінити знову','Save and reassess','Lagre og vurder på nytt'],
+pl_need_input:['Вкажи назву й ціну більше нуля.','Enter a name and a price above zero.','Skriv inn navn og en pris over null.'],
+pl_saved_total:['Не куплено, гроші лишились у тебе','Not bought: money you kept','Ikke kjøpt: penger du beholdt'],
+pl_saved_sub:['Відмов: {n}. Для підписок рахується річна сума.','Dropped: {n}. Subscriptions count their yearly cost.','Droppet: {n}. Abonnement teller årskostnaden.'],
+pl_active:['Очікують рішення','Waiting for a decision','Venter på beslutning'],pl_history:['Історія','History','Historie'],
+pl_bought_w:['куплено','bought','kjøpt'],pl_skipped_w:['не куплено','not bought','ikke kjøpt'],
+v_buy:['🟢 Виглядає розумно','🟢 Looks sensible','🟢 Ser fornuftig ut'],v_wait:['🟡 Краще зачекати','🟡 Better to wait','🟡 Bedre å vente'],v_skip:['🔴 Я б не купував','🔴 I would not buy it','🔴 Jeg ville ikke kjøpt det'],
+pl_pause_left:['Пауза: ще {n} дн. (до {d})','Pause: {n} more days (until {d})','Pause: {n} dager til (til {d})'],pl_pause_done:['Пауза минула, час вирішити','Pause is over, time to decide','Pausen er over, tid for å bestemme seg'],pl_pause_none:['Паузи не потрібно','No pause needed','Ingen pause nødvendig'],
+pl_equiv_days:['≈ {d} дн. їжі за твоїм бюджетом','≈ {d} days of food on your budget','≈ {d} dagers mat på budsjettet ditt'],
+pl_equiv_year:['{x} на рік, якщо платити щомісяця','{x} a year if paid monthly','{x} i året hvis betalt månedlig'],
+pl_equiv_use:['≈ {x} за одне використання','≈ {x} per use','≈ {x} per bruk'],
+pl_reasons:['Перевірка за цифрами','Check by the numbers','Sjekk etter tallene'],
+pl_r_gamble:['Це лотерея або азартна гра. Математично це програшна ставка: гравці в середньому програють, а шанс на великий виграш мізерний.','This is a lottery or gambling. Mathematically a losing bet: players lose on average and the chance of a big win is tiny.','Dette er lotteri eller pengespill. Matematisk et tapende spill: spillere taper i snitt, og sjansen for en stor gevinst er minimal.'],
+pl_r_need:['Ти позначив це як необхідне.','You marked this as a need.','Du markerte dette som en nødvendighet.'],
+pl_r_dup:['У тебе вже є щось схоже. Друга така річ рідко додає багато користі.','You already have something similar. A second one rarely adds much.','Du har allerede noe lignende. En til gir sjelden mye.'],
+pl_r_free_over:['Це {x}, а вільних грошей на цей місяць лишилось ≈ {y}. Не вистачає {z}.','This is {x}, but only ≈ {y} of your free money is left this month. Short by {z}.','Dette er {x}, men bare ≈ {y} av de frie pengene dine er igjen denne måneden. Mangler {z}.'],
+pl_r_free_big:['Це {p}% твоїх вільних грошей на місяць.','This is {p}% of your free money for the month.','Dette er {p}% av de frie pengene dine for måneden.'],
+pl_r_free_ok:['Вкладається у вільні гроші цього місяця (лишиться ≈ {x}).','Fits within this month’s free money (≈ {x} would remain).','Passer innenfor de frie pengene denne måneden (≈ {x} blir igjen).'],
+pl_r_ratio:['Це {p}% твого місячного бюджету на продукти ({b}). Додаток не знає твого доходу, тож це лише масштаб.','This is {p}% of your monthly grocery budget ({b}). The app does not know your income, so this is only a sense of scale.','Dette er {p}% av månedsbudsjettet ditt for mat ({b}). Appen kjenner ikke inntekten din, så dette er bare en målestokk.'],
+pl_r_proj:['Продукти цього місяця вже йдуть над бюджетом (≈ {x} проти {b}). Велика покупка зараз ще збільшить тиск.','Groceries are already on track to exceed the budget this month (≈ {x} vs {b}). A big purchase now adds pressure.','Matutgiftene ligger an til å overskride budsjettet denne måneden (≈ {x} mot {b}). Et stort kjøp nå øker presset.'],
+pl_r_few:['Заплановано використань: {n}, тобто {x} за використання.','Planned uses: {n}, which is {x} per use.','Planlagte bruk: {n}, altså {x} per bruk.'],
+pl_r_cpu_good:['Низька ціна за використання: ≈ {x}.','Low cost per use: ≈ {x}.','Lav pris per bruk: ≈ {x}.'],
+pl_r_no_why:['Ти не пояснив, навіщо це потрібно. Це часта ознака імпульсної покупки.','You did not explain why you need it. That is a common sign of an impulse buy.','Du forklarte ikke hvorfor du trenger det. Det er et vanlig tegn på impulskjøp.'],
+pl_r_sub:['Підписка коштує {x} на рік. Малі щомісячні платежі легко забути, а разом вони складаються в суму.','The subscription costs {x} a year. Small monthly payments are easy to forget and they add up.','Abonnementet koster {x} i året. Små månedlige beløp er lette å glemme, og de blir mye til sammen.'],
+pl_r_cat:['У цій категорії цього місяця вже витрачено {x}.','You have already spent {x} in this category this month.','Du har allerede brukt {x} i denne kategorien denne måneden.'],
+pl_r_small:['Сума невелика.','The amount is small.','Beløpet er lite.'],
+pl_adv_title:['🛑 Я б не купував','🛑 I would not buy this','🛑 Jeg ville ikke kjøpt dette'],pl_adv_why:['Чому я проти','Why I am against it','Hvorfor jeg er imot'],
+pl_wait_title:['⏳ Дай собі паузу','⏳ Give yourself a pause','⏳ Gi deg selv en pause'],
+pl_wait_body:['Це не категоричне «ні»: я б не купував сьогодні. Якщо після паузи захочеш цього так само сильно, а цифри не зміняться, купуй спокійно.','This is not a flat no: I would not buy it today. If after the pause you still want it just as much and the numbers are the same, buy it with a clear head.','Dette er ikke et blankt nei: jeg ville ikke kjøpt det i dag. Hvis du etter pausen fortsatt vil ha det like mye og tallene er de samme, kjøp det med god samvittighet.'],
+pl_buy_title:['✅ Явних проблем нема','✅ No obvious problems','✅ Ingen åpenbare problemer'],
+pl_buy_body:['Це не гарантія: додаток бачить лише витрати, які записані в ньому.','This is no guarantee: the app only sees the spending recorded in it.','Dette er ingen garanti: appen ser bare utgiftene som er registrert i den.'],
+pl_hint_rule:['Тривалість паузи — емпіричне правило, а не наука: що більша сума, то довше чекаєш.','The pause length is a rule of thumb, not science: the bigger the sum, the longer you wait.','Pauselengden er en tommelfingerregel, ikke vitenskap: jo større sum, desto lenger venter du.'],
+pl_ai_title:['🤖 Оцінка AI','🤖 AI assessment','🤖 AI-vurdering'],pl_ai_btn:['Перевірити з AI','Check with AI','Sjekk med AI'],pl_ai_redo:['Оцінити знову','Reassess','Vurder på nytt'],
+pl_ai_none:['Без ключа AI я бачу лише цифри. Чи сама річ — дурниця, може оцінити тільки AI: додай ключ у «Налашт.».','Without an AI key I only see the numbers. Whether the thing itself is nonsense only AI can judge: add a key in Settings.','Uten AI-nøkkel ser jeg bare tallene. Om selve tingen er tull, kan bare AI vurdere: legg inn en nøkkel i Innstillinger.'],
+pl_ai_alt:['Що замість','Alternatives','Alternativer'],pl_ai_limits:['Межі оцінки','Limits of this assessment','Vurderingens grenser'],
+pl_ai_priv:['Моделі надсилається лише ця покупка й зведення за місяць, без фото.','Only this purchase and the month summary go to the model, no photos.','Bare dette kjøpet og månedssammendraget sendes til modellen, ingen bilder.'],
+pl_bought:['Купив','Bought it','Kjøpt'],pl_skip:['Не куплю','Won’t buy','Kjøper ikke'],
+pl_cf_skip:['Записати покупку, хоча оцінка проти? Це твої гроші, рішення за тобою.','Record the purchase although the assessment is against it? It is your money and your call.','Registrere kjøpet selv om vurderingen er imot? Det er pengene dine, og valget er ditt.'],
+pl_cf_early:['Пауза ще не минула (до {d}). Записати покупку все одно?','The pause is not over yet (until {d}). Record the purchase anyway?','Pausen er ikke over ennå (til {d}). Registrere kjøpet likevel?'],
+pl_cf_del:['Видалити цей план?','Delete this plan?','Slette denne planen?'],
+pl_due:['Покупок, що чекають рішення після паузи: {n}','Purchases waiting for a decision after the pause: {n}','Kjøp som venter på beslutning etter pausen: {n}'],
+free_lbl:['Вільні гроші на місяць, kr (необов’язково)','Free money per month, kr (optional)','Frie penger per måned, kr (valgfritt)'],
+free_note:['Скільки лишається після обов’язкового (житло, їжа, транспорт). Без цього покупка порівнюється лише з бюджетом на продукти. На Drive не синхронізується.','What remains after essentials (housing, food, transport). Without it a purchase is compared only with the grocery budget. Not synced to Drive.','Det som er igjen etter det nødvendige (bolig, mat, transport). Uten dette sammenlignes et kjøp bare med matbudsjettet. Synkroniseres ikke til Drive.']
 };
 const t=(k,v)=>{const a=TR[k];let s=a?(a[LI[L]]??a[0]):k;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s};
 const CK=['meat','dairy','produce','bakery','grain','snack','drink','ready','other_food','household','gamble','other'];
@@ -331,11 +385,11 @@ let view='home',month=monthOf(todayStr()),wk=addDays(weekStart(todayStr()),-7),d
 function setView(v){view=v;msg='';render();window.scrollTo(0,0)}
 function renderNav(){
   const tabs=[['home','🏠','n_home'],['add','➕','n_add'],['week','🗓️','n_week'],['stats','📊','n_stats'],['save','💡','n_save'],['set','⚙️','n_set']];
-  $('#nav').innerHTML=tabs.map(([k,i,l])=>`<button class="${view===k||(k==='add'&&(view==='edit'||view==='quick'))?'on':''}" onclick="setView('${k}')"><span>${i}</span>${t(l)}</button>`).join('');
+  $('#nav').innerHTML=tabs.map(([k,i,l])=>`<button class="${view===k||(k==='add'&&(view==='edit'||view==='quick'))||(k==='save'&&view==='plan')?'on':''}" onclick="setView('${k}')"><span>${i}</span>${t(l)}</button>`).join('');
 }
 function render(){
   document.documentElement.lang=L;renderNav();
-  const f={home:vHome,add:vAdd,edit:vEdit,quick:vQuick,week:vWeek,stats:vStats,save:vSave,set:vSet,receipt:vReceipt}[view];
+  const f={home:vHome,add:vAdd,edit:vEdit,quick:vQuick,week:vWeek,stats:vStats,save:vSave,plan:vPlan,set:vSet,receipt:vReceipt}[view];
   $('#main').innerHTML=f();
   if(view==='edit')chk();
   hydratePhotos().catch(()=>{});
@@ -355,6 +409,7 @@ function vHome(){
   const exs=D.expenses.filter(e=>monthOf(e.date)===month).sort((a,c)=>a.date<c.date?1:-1);
   return `<div class="row sp"><h1>${t('n_home')}</h1><button class="sm" ${busy?'disabled':''} onclick="syncDrive()">${t('sync_btn')}</button></div>${msgBox()}
   ${pr&&!pr.seen?`<div class="card" style="background:var(--acc2)"><div class="row sp"><b>${t('wk_ready',{w:isoWeek(pw)})}</b><button class="sm p" onclick="wk='${pw}';setView('week')">${t('open')}</button></div></div>`:''}
+  ${planDue()}
   ${monthNav()}
   <div class="card" style="border-color:var(--acc)"><div class="mut">${t('total_all')}</div><div class="big">${kr(s.total)}</div><div class="mut">${t('total_sub',{a:kr(s.spent),b:kr(s.other)})}</div></div>
   ${gambleBox(s.gamble,s.gambleN,s.gamble*12)}
@@ -382,6 +437,7 @@ function vAdd(){
    <div class="row wrap"><button class="p" ${busy?'disabled':''} onclick="pick('receipt',true)">${t('camera')}</button><button ${busy?'disabled':''} onclick="pick('receipt',false)">${t('gallery')}</button></div></div>
   <div class="card"><h2>${t('photo_prod')}</h2><div class="mut" style="margin-bottom:8px">${t('photo_prod_hint')}</div>
    <div class="row wrap"><button class="p" ${busy?'disabled':''} onclick="pick('product',true)">${t('camera')}</button><button ${busy?'disabled':''} onclick="pick('product',false)">${t('gallery')}</button></div></div>
+  ${planEntry()}
   <div class="card"><h2>${t('manual_receipt')}</h2><button onclick="newDraft()">${t('new_empty')}</button></div>
   <div class="card"><h2>${t('other_expense')}</h2>
    <div class="grid"><div><label>${t('date')}</label><input type="date" id="xd" value="${todayStr()}"></div><div><label>${t('amount')}</label><input type="number" id="xa" inputmode="decimal"></div></div>
@@ -632,7 +688,7 @@ function vSave(){
   if(sn>0)av.push([t('av_snack'),sn]);
   Object.entries(ob).forEach(([k,v])=>{if(v>0)av.push([xl(k),v])});
   av.sort((a,b)=>b[1]-a[1]);
-  return `<h1>${t('sv_title')}</h1>${monthNav()}
+  return `<h1>${t('sv_title')}</h1>${planEntry()}${monthNav()}
   ${gambleBox(s.gamble,s.gambleN,s.gamble*12)}
   <div class="card"><h2>${t('avoid_title')}</h2>${av.map(([n,v])=>`<div class="li"><span>${esc(n)}</span><div style="text-align:right"><b>${kr(v)}</b><div class="mut">${t('av_year',{x:kr(v*12)})}</div></div></div>`).join('')||`<div class="mut">${t('av_none')}</div>`}<div class="mut" style="margin-top:8px">${t('av_note')}</div></div>
   <div class="card"><h2>${t('same_cheaper')}</h2>
@@ -657,6 +713,171 @@ async function aiAnalyze(){
   busy=false;render();
 }
 
+/* ===== Purchase planner ===== */
+let pdraft=null,planBusy=null,planOpen=null;
+const PL_V=['buy','wait','skip'],PL_RANK={buy:0,wait:1,skip:2};
+const PL_DISC=['clothes','fun','subs','edu','other'];
+const planValue=p=>(Number(p.price)||0)*(p.monthly?12:1);
+// Rule-of-thumb pause before buying: a heuristic, not a proven threshold.
+function planWait(p){
+  const x=Number(p.price)||0,v=planValue(p);
+  if(p.need==='need')return v>=5000?3:0;
+  if(p.monthly)return v>=1000?3:1;
+  return x>=5000?30:x>=1000?7:x>=200?2:0;
+}
+function planCtx(){
+  const m=monthOf(todayStr()),s=monthStats(m),free=Number(S.freeMonthly)||0;
+  const disc=D.expenses.filter(e=>monthOf(e.date)===m&&PL_DISC.includes(e.cat)).reduce((a,e)=>a+Number(e.amount||0),0);
+  return {m,s,budget:Number(S.budget)||0,free,disc,freeLeft:free?free-disc:null};
+}
+// Local assessment from the numbers only. It cannot judge whether the thing itself is nonsense: that is the AI's job.
+function assessPlan(p){
+  const c=planCtx(),price=Number(p.price)||0,v=planValue(p),want=p.need!=='need',uses=Number(p.uses)||0,R=[];
+  let sc=0;const add=(w,k,vars)=>{sc+=w;R.push({w,k,v:vars||{}})};
+  if(GAMBLE_RE.test(p.name||''))add(9,'pl_r_gamble');
+  if(!want)add(-3,'pl_r_need');
+  if(want&&p.dup)add(3,'pl_r_dup');
+  if(c.free){
+    const left=Math.max(0,c.freeLeft);
+    if(price>left)add(want?3:1,'pl_r_free_over',{x:kr(price),y:kr(left),z:kr(price-left)});
+    else if(price>c.free*.5)add(want?1:0,'pl_r_free_big',{p:fmt(price/c.free*100)});
+    else add(0,'pl_r_free_ok',{x:kr(left-price)});
+  }else if(c.budget&&want&&price>=c.budget*.5){
+    add(price>=c.budget?2:1,'pl_r_ratio',{p:fmt(price/c.budget*100),b:kr(c.budget)});
+  }
+  if(want&&c.budget&&c.s.nd>=7&&c.s.proj>c.budget&&price>=500)add(1,'pl_r_proj',{x:kr(c.s.proj),b:kr(c.budget)});
+  if(uses>0){
+    const cpu=price/uses;
+    if(want&&uses<=3&&price>=300)add(2,'pl_r_few',{n:fmt(uses),x:kr(cpu)});
+    else if(cpu<=20)add(-1,'pl_r_cpu_good',{x:kr(cpu)});
+  }
+  if(want&&price>=200&&!(p.why||'').trim())add(1,'pl_r_no_why');
+  if(p.monthly)add(want?(v>=2000?2:1):0,'pl_r_sub',{x:kr(v)});
+  const cs=D.expenses.filter(e=>monthOf(e.date)===c.m&&e.cat===p.cat).reduce((a,e)=>a+Number(e.amount||0),0);
+  if(want&&cs>0)add(cs>=price?1:0,'pl_r_cat',{x:kr(cs)});
+  if(price<200&&!p.monthly&&sc<=0)add(-1,'pl_r_small');
+  const verdict=R.some(r=>r.k==='pl_r_gamble')||sc>=4?'skip':sc>=2?'wait':'buy';
+  return {R,sc,verdict};
+}
+function planFinal(a,ai){const v=ai&&PL_V.includes(ai.verdict)?ai.verdict:'buy';return PL_RANK[v]>PL_RANK[a.verdict]?v:a.verdict}
+function planEquiv(p){
+  const c=planCtx(),price=Number(p.price)||0,out=[];
+  if(c.budget>0){const d=price/(c.budget/30.4);if(d>=1)out.push(t('pl_equiv_days',{d:fmt(d)}))}
+  if(p.monthly)out.push(t('pl_equiv_year',{x:kr(price*12)}));
+  const u=Number(p.uses)||0;if(u>0)out.push(t('pl_equiv_use',{x:kr(price/u)}));
+  return out;
+}
+const sysPlan=()=>`You are a blunt but fair purchase advisor for one person who lives in Norway (prices in NOK) and wants to save money. Decide whether a planned purchase makes sense.
+Return ONLY one JSON object, no markdown:
+{"verdict":"buy|wait|skip","summary":"one or two plain sentences with your verdict","reasons":["short concrete reason"],"alternatives":["cheaper or smarter option"],"persuasion":"only if verdict is skip: 3-5 sentences arguing against buying, using the numbers given; otherwise an empty string","limits":"one sentence on what you cannot know that could change the verdict"}
+Rules:
+- "skip" is for purchases that are clearly a waste: gimmicks and junk, something the person already has, status or mood buying, much overpriced for what it does, gambling or lottery, a subscription that will rarely be used, or a sum that clearly does not fit the person's money. "wait" is for plausible purchases where a pause, comparison or more thought would help. "buy" is for a genuine need or a sensible want at a fair price.
+- Do not invent objections. If the purchase is reasonable, say so plainly and leave "persuasion" empty.
+- Persuade with arguments (the numbers, cost per use, what the same money could do, cheaper alternatives), never with moralizing, guilt or insults. It is the person's money and the person's decision.
+- Use only the data given. You do not know the person's income or savings unless given, so say that in "limits" when it matters. Do not state exact current market prices from memory; say "typically" or "check".
+- Alternatives may include buying used (Finn.no), comparing prices (Prisjakt.no), waiting for a sale, borrowing or renting, repairing what exists, or not buying. At most 3 alternatives and 4 reasons.
+- Write every text field in ${LN[L]}.`;
+const planArr=x=>Array.isArray(x)?x.map(String).filter(Boolean).slice(0,6):[];
+async function planAI(id){
+  const p=D.plans.find(x=>x.id===id);if(!p)return;
+  if(!hasKey()){msg=t('key_missing');render();return}
+  planBusy=id;msg='';render();
+  try{
+    const c=planCtx();
+    const payload={plan:{name:p.name,price:p.price,monthlyPayment:!!p.monthly,yearlyCost:planValue(p),category:xl(p.cat),isNeed:p.need==='need',plannedUses:p.uses||null,alreadyHaveSimilar:!!p.dup,whyTheUserWantsIt:p.why||''},
+      context:{currency:'NOK',groceriesSpentThisMonth:Math.round(c.s.spent),groceryBudget:c.budget,projectedGroceriesAtMonthEnd:Math.round(c.s.proj),otherExpensesThisMonth:Math.round(c.s.other),discretionarySpentThisMonth:Math.round(c.disc),freeMoneyPerMonth:c.free||null,freeMoneyLeftThisMonth:c.freeLeft===null?null:Math.round(c.freeLeft),gamblingThisMonth:Math.round(c.s.gamble)}};
+    const j=await callJSON({system:sysPlan(),user:'Purchase to evaluate:\n'+JSON.stringify(payload),json:true});
+    p.ai={verdict:PL_V.includes(j.verdict)?j.verdict:'wait',summary:String(j.summary||''),reasons:planArr(j.reasons),alternatives:planArr(j.alternatives),persuasion:String(j.persuasion||''),limits:String(j.limits||''),lang:L,ts:Date.now()};
+    p.mod=Date.now();persist();
+  }catch(e){msg=t('err',{e:e.message})}
+  planBusy=null;render();
+}
+function planNew(){pdraft={name:'',price:'',monthly:false,cat:'other',need:'want',uses:'',dup:false,why:''};planOpen=null;msg='';render()}
+function planEdit(id){const p=D.plans.find(x=>x.id===id);if(!p)return;pdraft={...JSON.parse(JSON.stringify(p)),_edit:id};planOpen=null;msg='';render();window.scrollTo(0,0)}
+function planSave(){
+  const d=pdraft;if(!d)return;
+  const price=Number(d.price),name=(d.name||'').trim();
+  if(!name||!(price>0)){msg=t('pl_need_input');render();return}
+  const base={name,price,monthly:!!d.monthly,cat:XK.includes(d.cat)?d.cat:'other',need:d.need==='need'?'need':'want',uses:Number(d.uses)||0,dup:!!d.dup,why:(d.why||'').trim()};
+  let p;
+  if(d._edit){p=D.plans.find(x=>x.id===d._edit);if(!p){pdraft=null;render();return}Object.assign(p,base);p.ai=null}
+  else{p={id:uid(),date:todayStr(),status:'wait',...base};D.plans.push(p)}
+  p.after=addDays(p.date,planWait(p));p.mod=Date.now();
+  pdraft=null;planOpen=p.id;msg='';persist();render();
+  if(hasKey())planAI(p.id);
+}
+function planBought(id){
+  const p=D.plans.find(x=>x.id===id);if(!p)return;
+  const today=todayStr(),fv=planFinal(assessPlan(p),p.ai);
+  let q=null;
+  if(fv==='skip')q=t('pl_cf_skip');else if(p.after>today)q=t('pl_cf_early',{d:shortDate(p.after)});
+  if(q&&!confirm(q))return;
+  p.status='bought';p.closed=today;p.mod=Date.now();
+  const e={id:uid(),date:today,cat:p.cat,amount:Number(p.price),note:p.name,mod:Date.now()};
+  D.expenses.push(e);logChange('add','expense',e,null);
+  // A monthly payment repeats from next month: this month's payment is the expense just added.
+  if(p.monthly){const rc={id:uid(),cat:p.cat,amount:Number(p.price),note:p.name,from:shiftMonth(monthOf(today),1),mod:Date.now()};D.recur.push(rc);logChange('add','recur',rc,null)}
+  persist();render();
+}
+function planSkip(id){const p=D.plans.find(x=>x.id===id);if(!p)return;p.status='skipped';p.closed=todayStr();p.mod=Date.now();persist();render()}
+function planDel(id){if(!confirm(t('pl_cf_del')))return;D.plans=D.plans.filter(x=>x.id!==id);D.deleted[id]=Date.now();if(planOpen===id)planOpen=null;persist();render()}
+function planForm(){
+  const d=pdraft;
+  return `<div class="card"><h2>${d._edit?t('pl_edit'):t('pl_new_h')}</h2>
+  <label>${t('pl_what')}</label><input value="${esc(d.name)}" placeholder="${esc(t('pl_name_ph'))}" oninput="pdraft.name=this.value">
+  <div class="grid"><div><label>${t('price')}</label><input type="number" inputmode="decimal" value="${esc(d.price)}" oninput="pdraft.price=this.value"></div>
+  <div><label>${t('category')}</label><select onchange="pdraft.cat=this.value">${opts(XK,xl,d.cat)}</select></div></div>
+  <label class="row" style="margin-top:10px"><input type="checkbox" style="width:auto" ${d.monthly?'checked':''} onchange="pdraft.monthly=this.checked"> ${t('pl_monthly')}</label>
+  <label>${t('pl_need')}</label><select onchange="pdraft.need=this.value"><option value="want" ${d.need!=='need'?'selected':''}>${t('pl_n_want')}</option><option value="need" ${d.need==='need'?'selected':''}>${t('pl_n_need')}</option></select>
+  <label>${t('pl_uses')}</label><input type="number" inputmode="decimal" value="${esc(d.uses)}" oninput="pdraft.uses=this.value">
+  <label class="row" style="margin-top:10px"><input type="checkbox" style="width:auto" ${d.dup?'checked':''} onchange="pdraft.dup=this.checked"> ${t('pl_dup')}</label>
+  <label>${t('pl_why')}</label><input value="${esc(d.why)}" oninput="pdraft.why=this.value">
+  <div class="row" style="margin-top:12px"><button class="p" onclick="planSave()">${d._edit?t('pl_save_edit'):t('pl_check')}</button><button onclick="pdraft=null;msg='';render()">${t('cancel')}</button></div></div>`;
+}
+function planCard(p){
+  const a=assessPlan(p),ai=p.ai&&p.ai.verdict?p.ai:null,fv=planFinal(a,ai),today=todayStr(),open=planOpen===p.id,spin=planBusy===p.id;
+  const left=Math.max(0,dayDiff(today,p.after||today));
+  const pause=left>0?t('pl_pause_left',{n:left,d:shortDate(p.after)}):(p.after>p.date?t('pl_pause_done'):t('pl_pause_none'));
+  let body='';
+  if(open){
+    const bad=a.R.filter(r=>r.w>0).map(r=>t(r.k,r.v)),eq=planEquiv(p);
+    let box;
+    if(fv==='skip'){
+      box=`<div class="warn" style="border:1px solid var(--bad)"><b>${t('pl_adv_title')}</b>
+       ${ai&&ai.persuasion?`<div class="pre" style="margin-top:6px">${esc(ai.persuasion)}</div>`:ai&&ai.summary?`<div style="margin-top:6px">${esc(ai.summary)}</div>`:''}
+       ${bad.length?`<div style="margin-top:8px"><b>${t('pl_adv_why')}</b></div>${bad.map(x=>`<div>⚠️ ${esc(x)}</div>`).join('')}`:''}
+       ${eq.length?`<div style="margin-top:8px">${eq.map(esc).join(' · ')}</div>`:''}</div>`;
+    }else if(fv==='wait'){
+      box=`<div class="warn"><b>${t('pl_wait_title')}</b><div style="margin-top:6px">${t('pl_wait_body')}</div>${ai&&ai.summary?`<div style="margin-top:6px">${esc(ai.summary)}</div>`:''}${eq.length?`<div style="margin-top:8px">${eq.map(esc).join(' · ')}</div>`:''}</div>`;
+    }else{
+      box=`<div class="item" style="background:var(--acc2)"><b>${t('pl_buy_title')}</b>${ai&&ai.summary?`<div style="margin-top:6px">${esc(ai.summary)}</div>`:''}${eq.length?`<div class="mut" style="margin-top:6px">${eq.map(esc).join(' · ')}</div>`:''}<div class="mut" style="margin-top:6px">${t('pl_buy_body')}</div></div>`;
+    }
+    body=`${box}
+     <h3>${t('pl_reasons')}</h3>${a.R.map(r=>`<div class="li" style="padding:6px 0"><span>${r.w>0?'⚠️':r.w<0?'✅':'•'}</span><span style="flex:1">${esc(t(r.k,r.v))}</span></div>`).join('')||`<div class="mut">—</div>`}
+     <div class="mut" style="margin-top:6px">${t('pl_hint_rule')}</div>
+     <h3>${t('pl_ai_title')}</h3>
+     ${ai?`${ai.summary?`<div>${esc(ai.summary)}</div>`:''}${ai.reasons.map(x=>`<div class="li" style="padding:6px 0"><span>•</span><span style="flex:1">${esc(x)}</span></div>`).join('')}${ai.alternatives.length?`<h3>${t('pl_ai_alt')}</h3>${ai.alternatives.map(x=>`<div class="li" style="padding:6px 0"><span>↪</span><span style="flex:1">${esc(x)}</span></div>`).join('')}`:''}${ai.limits?`<div class="mut" style="margin-top:6px">${t('pl_ai_limits')}: ${esc(ai.limits)}</div>`:''}`:(hasKey()?'':`<div class="mut">${t('pl_ai_none')}</div>`)}
+     ${hasKey()?`<div class="row" style="margin-top:8px"><button class="sm" ${planBusy?'disabled':''} onclick="planAI('${p.id}')">${ai?t('pl_ai_redo'):t('pl_ai_btn')}</button>${spin?`<span class="spin"></span> <span class="mut">${t('thinking')}</span>`:''}</div><div class="mut" style="margin-top:4px">${t('pl_ai_priv')}</div>`:''}
+     <div class="row wrap" style="margin-top:12px"><button class="${fv==='skip'?'':'p'}" onclick="planBought('${p.id}')">${t('pl_bought')}</button><button class="${fv==='skip'?'p':''}" onclick="planSkip('${p.id}')">${t('pl_skip')}</button><button class="sm" onclick="planEdit('${p.id}')">${t('edit')}</button><button class="sm d" onclick="planDel('${p.id}')">✕</button></div>`;
+  }
+  return `<div class="card"><div class="row sp" style="cursor:pointer" onclick="planOpen=planOpen==='${p.id}'?null:'${p.id}';render()"><div><b>${esc(p.name)}</b><div class="mut">${kr(p.price)}${p.monthly?' '+t('monthly_suffix'):''} · ${esc(xl(p.cat))}</div></div><div style="text-align:right"><span class="chip c-${fv}">${t('v_'+fv)}</span><div class="mut" style="margin-top:4px">${esc(pause)}</div></div></div>${spin&&!open?`<div style="margin-top:8px"><span class="spin"></span></div>`:''}${body}</div>`;
+}
+function vPlan(){
+  const act=D.plans.filter(p=>p.status==='wait').sort((a,b)=>a.after<b.after?-1:1);
+  const done=D.plans.filter(p=>p.status!=='wait').sort((a,b)=>(a.closed||'')<(b.closed||'')?1:-1).slice(0,20);
+  const sk=D.plans.filter(p=>p.status==='skipped'),saved=sk.reduce((a,p)=>a+planValue(p),0);
+  return `<div class="row sp"><h1>${t('pl_title')}</h1><button class="sm" onclick="pdraft=null;setView('save')">${t('back')}</button></div>${msgBox()}
+  ${pdraft?planForm():`<button class="p" style="width:100%;margin-bottom:12px" onclick="planNew()">${t('pl_new')}</button>`}
+  ${saved>0?`<div class="card" style="border-color:var(--acc)"><div class="mut">${t('pl_saved_total')}</div><div class="big">${kr(saved)}</div><div class="mut">${t('pl_saved_sub',{n:sk.length})}</div></div>`:''}
+  ${act.length?`<h3>${t('pl_active')}</h3>${act.map(planCard).join('')}`:(pdraft||done.length?'':`<div class="card mut">${t('pl_empty')}</div>`)}
+  ${done.length?`<div class="card"><h2>${t('pl_history')}</h2>${done.map(p=>`<div class="li"><div>${esc(p.name)}<div class="mut">${p.closed||p.date} · ${p.status==='bought'?t('pl_bought_w'):t('pl_skipped_w')}</div></div><div class="row"><b>${kr(p.price)}</b><button class="sm d" onclick="planDel('${p.id}')">✕</button></div></div>`).join('')}</div>`:''}`;
+}
+const planEntry=()=>`<div class="card" style="border-color:var(--acc)"><div class="row sp"><div><b>🛒 ${t('pl_title')}</b><div class="mut">${t('pl_sub')}</div></div><button class="p" onclick="setView('plan')">${t('open')}</button></div></div>`;
+function planDue(){
+  const today=todayStr(),n=D.plans.filter(p=>p.status==='wait'&&p.after<=today&&p.date<today).length;
+  return n?`<div class="card" style="background:var(--acc2)"><div class="row sp"><b>${t('pl_due',{n})}</b><button class="sm p" onclick="setView('plan')">${t('open')}</button></div></div>`:'';
+}
+
 /* ===== Settings ===== */
 function vSet(){
   return `<h1>${t('set_title')}</h1>
@@ -669,7 +890,9 @@ function vSet(){
   <div class="card"><h2>${t('budget_cal')}</h2>
    <label>${t('budget_lbl')}</label><input type="number" value="${S.budget}" oninput="S.budget=Number(this.value);persistS()">
    <label>${t('stock_max')}</label><input type="number" value="${S.stockMaxDays}" oninput="S.stockMaxDays=Number(this.value);persistS()">
-   <div class="mut" style="margin-top:6px">${t('stock_note')}</div></div>
+   <div class="mut" style="margin-top:6px">${t('stock_note')}</div>
+   <label>${t('free_lbl')}</label><input type="number" value="${S.freeMonthly||''}" oninput="S.freeMonthly=Number(this.value)||0;persistS()">
+   <div class="mut" style="margin-top:6px">${t('free_note')}</div></div>
   <div class="card"><h2>${t('drive')}</h2>
    <label>${t('cid')}</label><input value="${esc(S.clientId)}" oninput="S.clientId=this.value.trim();persistS()" placeholder="${esc(DEFAULT_CID)}">
    <div class="mut" style="margin:6px 0">${t('drive_note')}</div>
@@ -677,7 +900,7 @@ function vSet(){
   <div class="card"><h2>${t('backup')}</h2><div class="row wrap">
    <button onclick="exportJSON()">${t('save_json')}</button><button onclick="$('#fimp').click()">${t('load_json')}</button><button onclick="exportCSV()">${t('csv_items')}</button></div></div>
   ${logCard()}
-  <div class="card"><h2>${t('danger')}</h2><button class="d" onclick="if(confirm(t('wipe_confirm'))){D={receipts:[],expenses:[],recur:[],dict:{},deleted:{},reports:{},log:[]};persist(false);setView('home')}">${t('wipe')}</button></div>`;
+  <div class="card"><h2>${t('danger')}</h2><button class="d" onclick="if(confirm(t('wipe_confirm'))){D={receipts:[],expenses:[],recur:[],plans:[],dict:{},deleted:{},reports:{},log:[]};persist(false);setView('home')}">${t('wipe')}</button></div>`;
 }
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
 function exportJSON(){download('chekapp-'+todayStr()+'.json',JSON.stringify(D),'application/json')}
@@ -688,8 +911,8 @@ function exportCSV(){
   download('chekapp-items-'+todayStr()+'.csv',rows.join('\n'),'text/csv');
 }
 function mergeData(a,b){
-  const out={receipts:[],expenses:[],recur:[],dict:{...(b.dict||{}),...(a.dict||{})},deleted:{...(b.deleted||{}),...(a.deleted||{})},reports:{},log:[]};
-  for(const k of ['receipts','expenses','recur']){
+  const out={receipts:[],expenses:[],recur:[],plans:[],dict:{...(b.dict||{}),...(a.dict||{})},deleted:{...(b.deleted||{}),...(a.deleted||{})},reports:{},log:[]};
+  for(const k of ['receipts','expenses','recur','plans']){
     const map=new Map();
     [...(b[k]||[]),...(a[k]||[])].forEach(x=>{const p=map.get(x.id);if(!p||(x.mod||0)>=(p.mod||0))map.set(x.id,x)});
     out[k]=[...map.values()].filter(x=>!(out.deleted[x.id]>=(x.mod||0)));
