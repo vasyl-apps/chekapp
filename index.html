@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAQMAAABoEv5EAAAABlBMVEX///8felWMaQM0AAAAoklEQVR42u2XMQ7CMAxFbVOp3cjATkdOgXIwJLL1WHAT4ARkQwjB70ATKmAnwPeSWE9OojwPiULehwkBAQFBkeCsQ7S8krKBAgAQijhVlSbQ+zinKBqkQRr8ZrXx0wbp429AJaGR4FSeH14mfqayMPG5O4bQ/XKyXdUh5TZes5VHQa7o4rqOt+kh5bnhfBOcqrOXiuMVuws2p7wn/7UEBD8PepbmYrTwaQTMAAAAAElFTkSuQmCC">
 <style>
-:root{--g1:rgba(31,122,85,.20);--g2:rgba(48,130,190,.17);--bg:#f6f5f1;--card:#fff;--ink:#1d2320;--mut:#6b736e;--line:#e4e2da;--acc:#1f7a55;--acc2:#e8f3ee;--warn:#b4531a;--warnbg:#fbeee3;--bad:#b3261e;--bar:#cfe6da}
-@media(prefers-color-scheme:dark){:root{--g1:rgba(76,195,138,.24);--g2:rgba(90,150,230,.22);--bg:#141716;--card:#1d2220;--ink:#e9ece9;--mut:#9aa39d;--line:#2d3431;--acc:#4cc38a;--acc2:#1d2f27;--warn:#f0a066;--warnbg:#33261b;--bad:#ff8a80;--bar:#25493a}}
+:root{--cr:255,255,255;--g1:rgba(31,122,85,.20);--g2:rgba(48,130,190,.17);--bg:#f6f5f1;--card:#fff;--ink:#1d2320;--mut:#6b736e;--line:#e4e2da;--acc:#1f7a55;--acc2:#e8f3ee;--warn:#b4531a;--warnbg:#fbeee3;--bad:#b3261e;--bar:#cfe6da}
+@media(prefers-color-scheme:dark){:root{--cr:29,34,32;--g1:rgba(76,195,138,.24);--g2:rgba(90,150,230,.22);--bg:#141716;--card:#1d2220;--ink:#e9ece9;--mut:#9aa39d;--line:#2d3431;--acc:#4cc38a;--acc2:#1d2f27;--warn:#f0a066;--warnbg:#33261b;--bad:#ff8a80;--bar:#25493a}}
 *{box-sizing:border-box}
 @keyframes breatheA{0%,100%{transform:scale(.72);opacity:.95}50%{transform:scale(1.28);opacity:.25}}
 @keyframes breatheB{0%,100%{transform:scale(.72);opacity:.2}50%{transform:scale(1.28);opacity:.9}}
@@ -41,6 +41,26 @@ nav button{flex:1;border:0;background:none;padding:8px 1px;font-size:11px;color:
 nav button.on{color:var(--acc);font-weight:700;background:var(--acc2)}nav button span{display:block;font-size:19px}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px}@keyframes s{to{transform:rotate(360deg)}}
 .pre{white-space:pre-wrap}
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes orbit{to{--ang:360deg}}
+@keyframes enterUp{0%{opacity:0;transform:translateY(18px) skewY(2deg)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes sweep{0%{transform:translateY(-4px);opacity:1}100%{transform:translateY(100vh);opacity:0}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+html:not(.nofx) .card,html:not(.nofx) .kpi{position:relative;-webkit-backdrop-filter:blur(8px) saturate(1.15);backdrop-filter:blur(8px) saturate(1.15);
+ background:radial-gradient(150px 110px at 10% 12%,rgba(var(--cr),.92),transparent 70%),radial-gradient(190px 140px at 92% 88%,rgba(var(--cr),.30),transparent 70%),rgba(var(--cr),.58)}
+html:not(.nofx) .card:nth-child(3n+2),html:not(.nofx) .kpi:nth-child(2n){background:radial-gradient(170px 120px at 85% 15%,rgba(var(--cr),.90),transparent 70%),radial-gradient(140px 100px at 8% 90%,rgba(var(--cr),.22),transparent 70%),rgba(var(--cr),.50)}
+html:not(.nofx) .card:nth-child(3n){background:radial-gradient(220px 90px at 50% 0%,rgba(var(--cr),.85),transparent 70%),radial-gradient(200px 120px at 70% 100%,rgba(var(--cr),.35),transparent 70%),rgba(var(--cr),.66)}
+html:not(.nofx) .card::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;
+ background:conic-gradient(from var(--ang),transparent 0 70%,var(--acc) 88%,#fff 96%,transparent 100%);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:orbit 7s linear infinite}
+html:not(.nofx) .card:nth-child(2n)::after{animation-duration:9s;animation-direction:reverse}
+html:not(.nofx) .card:nth-child(3n)::after{animation-delay:-3s}
+html:not(.nofx) nav{background:rgba(var(--cr),.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#main.enter>*{animation:enterUp .42s cubic-bezier(.16,.9,.24,1) both;animation-delay:calc(var(--i,0)*45ms)}
+#main.enter::before{content:"";position:fixed;left:0;right:0;top:0;height:2px;z-index:30;pointer-events:none;background:linear-gradient(90deg,transparent,var(--acc),#fff,var(--acc),transparent);box-shadow:0 0 12px var(--acc);animation:sweep .55s cubic-bezier(.4,0,.2,1) both}
+#main.enter .bar i{transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) .15s both}
+html.nofx body::before,html.nofx body::after{animation:none}html.nofx body::after{opacity:0}
+@media(prefers-reduced-motion:reduce){html:not(.nofx) .card::after{animation:none}#main.enter>*,#main.enter::before,#main.enter .bar i{animation:none}}
 .chip{display:inline-block;padding:3px 9px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid transparent}.c-buy{background:var(--acc2);color:var(--acc)}.c-wait{background:var(--warnbg);color:var(--warn)}.c-skip{background:var(--warnbg);color:var(--bad);border-color:var(--bad)}
 .ph{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}.phw{position:relative;display:inline-block;margin:0 6px 6px 0}.phx{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.65);color:#fff;border-radius:10px;padding:0 6px;font-size:12px;cursor:pointer}
 #ov{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20;display:flex;align-items:center;justify-content:center}#ov img{max-width:100%;max-height:100%}
@@ -73,7 +93,7 @@ function isoWeek(s){const d=toDate(s);d.setDate(d.getDate()-((d.getDay()+6)%7)+3
 /* ===== storage ===== */
 const DEFAULT_CID='380954450431-1crm6i6tbc7c65v4m2a94i61nrt7vjma.apps.googleusercontent.com';
 function load(k,def){try{const v=JSON.parse(localStorage.getItem(k));return v?Object.assign({},def,v):def}catch(e){return def}}
-let S=load('chekapp.settings',{provider:'gemini',claudeKey:'',claudeModel:'claude-sonnet-5-5',geminiKey:'',geminiModel:'gemini-2.5-flash',budget:2800,stockMaxDays:14,freeMonthly:0,clientId:'',lang:''});
+let S=load('chekapp.settings',{provider:'gemini',claudeKey:'',claudeModel:'claude-sonnet-5-5',geminiKey:'',geminiModel:'gemini-2.5-flash',budget:2800,stockMaxDays:14,freeMonthly:0,fx:1,clientId:'',lang:''});
 let D=load('chekapp.data',{receipts:[],expenses:[],recur:[],plans:[],dict:{},deleted:{},reports:{},log:[]});
 const CID=()=>S.clientId||DEFAULT_CID;
 const hasKey=()=>!!(S.provider==='claude'?S.claudeKey:S.geminiKey);
@@ -193,6 +213,9 @@ log_title:['Журнал змін','Change log','Endringslogg'],log_hint:['Ко�
 log_empty:['Змін ще нема.','No changes yet.','Ingen endringer ennå.'],log_add:['Додано','Added','Lagt til'],log_edit:['Змінено','Edited','Endret'],log_delete:['Видалено','Deleted','Slettet'],
 log_undo:['Скасувати','Undo','Angre'],log_confirm:['Скасувати цю зміну?','Undo this change?','Angre denne endringen?'],k_recur:['Щомісячна витрата','Monthly expense','Månedlig utgift'],
 monthly_suffix:['(щомісяця)','(monthly)','(månedlig)'],perkg:['kr/кг','kr/kg','kr/kg'],
+fx_title:['Ефекти','Effects','Effekter'],
+fx_lbl:['Скляні панелі, біжучий вогник, анімація переходів','Glass panels, running light, transition animation','Glasspaneler, løpende lys, overgangsanimasjon'],
+fx_note:['Вимкни, якщо телефон гріється або гальмує. Фон теж зупиниться.','Turn off if the phone gets warm or lags. The background stops too.','Slå av hvis telefonen blir varm eller henger. Bakgrunnen stopper også.'],
 dup_receipt:['Схоже, такий чек уже є: {s} · {d} · {x}. Додати ще раз?','Looks like this receipt already exists: {s} · {d} · {x}. Add it again?','Denne kvitteringen finnes visst allerede: {s} · {d} · {x}. Legge til på nytt?'],
 dup_expense:['Така витрата вже є: {d} · {x}. Додати ще раз?','This expense already exists: {d} · {x}. Add it again?','Denne utgiften finnes allerede: {d} · {x}. Legge til på nytt?'],
 dup_quick:['Схожі записи вже є ({n}): {x}. Зберегти все одно?','Similar entries already exist ({n}): {x}. Save anyway?','Lignende oppføringer finnes allerede ({n}): {x}. Lagre likevel?'],
@@ -400,6 +423,7 @@ function render(){
   document.documentElement.lang=L;renderNav();
   const f={home:vHome,add:vAdd,edit:vEdit,quick:vQuick,week:vWeek,stats:vStats,save:vSave,plan:vPlan,set:vSet,receipt:vReceipt}[view];
   $('#main').innerHTML=f();
+  fxEnter();
   if(view==='edit')chk();
   hydratePhotos().catch(()=>{});
 }
@@ -732,6 +756,30 @@ async function aiAnalyze(){
   busy=false;render();
 }
 
+/* ===== Effects ===== */
+let fxKey='';
+const fxOn=()=>S.fx!==0&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+function fxEnter(){
+  document.documentElement.classList.toggle('nofx',S.fx===0);
+  const m=$('#main'),key=view+'|'+month+'|'+wk;
+  if(key===fxKey||!fxOn()){m.classList.remove('enter');if(!fxOn())fxKey=key;return}
+  fxKey=key;
+  [...m.children].forEach((el,i)=>el.style.setProperty('--i',Math.min(i,9)));
+  m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');
+  m.querySelectorAll('.big').forEach(countUp);
+}
+// Finance-style ticker: big money figures count up from zero.
+function countUp(el){
+  if(typeof requestAnimationFrame!=='function')return;
+  const txt=el.textContent.trim(),mm=txt.match(/^(−|-)?([\d\s.,\u00a0\u202f]+)(\s*kr)?$/);
+  if(!mm)return;
+  const val=Number(mm[2].replace(/[^\d]/g,''));if(!(val>0))return;
+  const neg=mm[1]?'−':'',suf=mm[3]?' kr':'',t0=performance.now(),dur=650;
+  const step=n=>{const k=Math.min(1,(n-t0)/dur),e=1-Math.pow(1-k,3);
+    if(k<1&&el.isConnected){el.textContent=neg+fmt(Math.round(val*e))+suf;requestAnimationFrame(step)}else el.textContent=txt};
+  requestAnimationFrame(step);
+}
+
 /* ===== Purchase planner ===== */
 let pdraft=null,planBusy=null,planOpen=null;
 const PL_V=['buy','wait','skip'],PL_RANK={buy:0,wait:1,skip:2};
@@ -918,6 +966,7 @@ function vSet(){
    <button class="p" ${busy?'disabled':''} onclick="syncDrive()">${t('sync')}</button>${msgBox()}</div>
   <div class="card"><h2>${t('backup')}</h2><div class="row wrap">
    <button onclick="exportJSON()">${t('save_json')}</button><button onclick="$('#fimp').click()">${t('load_json')}</button><button onclick="exportCSV()">${t('csv_items')}</button></div></div>
+  <div class="card"><h2>${t('fx_title')}</h2><label class="row" style="margin:0"><input type="checkbox" style="width:auto" ${S.fx!==0?'checked':''} onchange="S.fx=this.checked?1:0;persistS();fxKey='';render()"> ${t('fx_lbl')}</label><div class="mut" style="margin-top:6px">${t('fx_note')}</div></div>
   ${logCard()}
   <div class="card"><h2>${t('danger')}</h2><button class="d" onclick="if(confirm(t('wipe_confirm'))){D={receipts:[],expenses:[],recur:[],plans:[],dict:{},deleted:{},reports:{},log:[]};persist(false);setView('home')}">${t('wipe')}</button></div>`;
 }
